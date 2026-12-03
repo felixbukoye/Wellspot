@@ -340,9 +340,17 @@ function useEscClose(open: boolean, onClose: () => void) {
   }, [open, onClose])
 }
 
+/* Portal that only mounts on the client, so overlays keep their exit animations and stay SSR safe. */
+function ClientPortal({ children }: { children: ReactNode }) {
+  const [el] = useState(() => (typeof document !== 'undefined' ? document.body : null))
+  if (!el) return null
+  return createPortal(children, el)
+}
+
 export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   useEscClose(open, onClose)
-  return createPortal(
+  return (
+    <ClientPortal>
     <AnimatePresence>
       {open && (
         <>
@@ -377,15 +385,16 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
           </div>
         </>
       )}
-    </AnimatePresence>,
-    document.body,
+    </AnimatePresence>
+    </ClientPortal>
   )
 }
 
 export function SidePanel({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   useEscClose(open, onClose)
   const desktop = useMediaQuery('(min-width: 768px)')
-  return createPortal(
+  return (
+    <ClientPortal>
     <AnimatePresence>
       {open && (
         <>
@@ -423,14 +432,15 @@ export function SidePanel({ open, onClose, title, children }: { open: boolean; o
           </motion.div>
         </>
       )}
-    </AnimatePresence>,
-    document.body,
+    </AnimatePresence>
+    </ClientPortal>
   )
 }
 
 export function Toasts() {
   const { toasts } = useApp()
-  return createPortal(
+  return (
+    <ClientPortal>
     <div className="fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-8 z-[70] flex flex-col items-center gap-2" role="status" aria-live="polite">
       <AnimatePresence>
         {toasts.map((t) => (
@@ -446,8 +456,8 @@ export function Toasts() {
           </motion.div>
         ))}
       </AnimatePresence>
-    </div>,
-    document.body,
+    </div>
+    </ClientPortal>
   )
 }
 
