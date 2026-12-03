@@ -20,7 +20,6 @@ export function Landing() {
   const navigate = useNavigate()
   const [privacyOpen, setPrivacyOpen] = useState(false)
   const [termsOpen, setTermsOpen] = useState(false)
-  const [howOpen, setHowOpen] = useState(false)
   const [clinicsOpen, setClinicsOpen] = useState(false)
   const [loginOpen, setLoginOpen] = useState(false)
   const featured = FEATURED_IDS.map((id) => CLINICS.find((c) => c.id === id)!).filter(Boolean)
@@ -145,7 +144,7 @@ export function Landing() {
               <button type="button" className="btn btn-compact btn-ghost" onClick={() => setTermsOpen(true)}>
                 Terms
               </button>
-              <button type="button" className="btn btn-compact btn-ghost" onClick={() => setHowOpen(true)}>
+              <button type="button" className="btn btn-compact btn-ghost" onClick={() => navigate('/how-sola-works')}>
                 How Sola works
               </button>
             </div>
@@ -169,17 +168,6 @@ export function Landing() {
           Wellspot guides you to care. It does not diagnose. In an emergency, call 112 or go to the nearest emergency unit.
         </p>
         <button type="button" className="btn btn-primary w-full mt-6" onClick={() => setTermsOpen(false)}>
-          Close
-        </button>
-      </Modal>
-
-      <Modal open={howOpen} onClose={() => setHowOpen(false)} title="How Sola works">
-        <div className="flex flex-col gap-3">
-          <p className="body text-ink-600">Sola asks a few questions about what you feel.</p>
-          <p className="body text-ink-600">Your answers sort into a care level: Emergency, Urgent, Soon or Self care.</p>
-          <p className="body text-ink-600">Sola does not diagnose and does not name medicines.</p>
-        </div>
-        <button type="button" className="btn btn-primary w-full mt-6" onClick={() => setHowOpen(false)}>
           Close
         </button>
       </Modal>

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   AlertCircle,
@@ -103,16 +104,18 @@ export function SearchPill({
   onChange,
   placeholder,
   label,
+  onFocus,
 }: {
   value: string
   onChange: (v: string) => void
   placeholder: string
   label: string
+  onFocus?: () => void
 }) {
   return (
     <div className="search-pill">
       <Search size={18} strokeWidth={1.75} className="text-ink-500 flex-none" />
-      <input aria-label={label} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+      <input aria-label={label} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} onFocus={onFocus} />
     </div>
   )
 }
@@ -209,10 +212,14 @@ export function Logo({ light = false }: { light?: boolean }) {
 
 export function EmergencyBanner() {
   return (
-    <a href="tel:112" className="flex items-center gap-2 h-11 rounded-full bg-danger-tint text-danger-ink px-4 caption font-medium" aria-label="Emergency? Call 112">
+    <Link
+      to="/app/emergency"
+      className="flex items-center gap-2 h-11 rounded-full bg-danger-tint text-danger-ink px-4 caption font-medium self-start"
+      aria-label="Emergency? Call 112. Open emergency help"
+    >
       <AlertOctagon size={16} strokeWidth={1.75} className="text-danger flex-none" />
       Emergency? Call 112.
-    </a>
+    </Link>
   )
 }
 
@@ -503,7 +510,7 @@ export function EmptyState({ object, title, body, action }: { object: string; ti
 /* Helpers */
 
 export function useMediaQuery(query: string) {
-  const [match, setMatch] = useState(() => window.matchMedia(query).matches)
+  const [match, setMatch] = useState(() => (typeof window !== 'undefined' ? window.matchMedia(query).matches : false))
   useEffect(() => {
     const mq = window.matchMedia(query)
     const fn = () => setMatch(mq.matches)

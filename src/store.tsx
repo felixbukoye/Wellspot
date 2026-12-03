@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Appointment, CaseRecord, HealthDetails, Notif, Reminder, Session, Triage, TriageSummary, ApptStatus } from './data'
+import type { Intake } from './sola'
 import { addDays, isoDate } from './lib'
 
 export interface Toast {
@@ -19,8 +20,11 @@ interface StoreValue {
   notifications: Notif[]
   triage: Triage | null
   approvedSummary: TriageSummary | null
+  intake: Intake
   rowStatus: Record<string, ApptStatus>
   toasts: Toast[]
+  updateIntake: (patch: Partial<Intake>) => void
+  clearIntake: () => void
   signUp: (name: string, email: string, phone: string) => void
   logInDemo: () => void
   enterClinicView: () => void
@@ -46,7 +50,7 @@ interface StoreValue {
 
 const StoreContext = createContext<StoreValue | null>(null)
 
-const KEY = 'wellspot_state_v2'
+const KEY = 'wellspot_state_v3'
 
 const KEMI: Session = { name: 'Kemi Balogun', email: 'kemi.balogun@example.com', phone: '0801 234 5678', side: 'patient' }
 const KEMI_HEALTH: HealthDetails = { age: '31', sex: 'Female', location: 'Lekki, Lagos', conditions: [], allergies: [], medicines: [] }
@@ -55,6 +59,18 @@ const CLINIC_USER: Session = { name: 'Dr Tunde Bello', email: 'tunde.bello@lekki
 function seedAppointments(): Appointment[] {
   const past = isoDate(addDays(new Date(), -12))
   return [
+    {
+      id: 'kemi-430',
+      clinicId: 'lekki-family',
+      doctor: 'Dr Amaka Eze',
+      date: isoDate(new Date()),
+      time: '4:30 pm',
+      reason: 'Fever and headache for 2 days',
+      price: 15000,
+      status: 'booked',
+      reminder: false,
+      createdAt: Date.now(),
+    },
     {
       id: 'seed-past-1',
       clinicId: 'lekki-family',
@@ -66,6 +82,33 @@ function seedAppointments(): Appointment[] {
       status: 'completed',
       reminder: false,
       createdAt: Date.now(),
+    },
+  ]
+}
+
+function seedCases(): CaseRecord[] {
+  const today = new Date()
+  today.setHours(9, 5, 0, 0)
+  const earlier = addDays(new Date(), -3)
+  earlier.setHours(14, 0, 0, 0)
+  return [
+    {
+      id: 'case-1',
+      createdAt: today.getTime(),
+      level: 'urgent',
+      complaint: 'Fever and headache for 2 days',
+      headline: 'This needs care today.',
+      reason: 'Fever with a headache for 2 days needs a same day visit.',
+      answers: ['38 to 39 degrees', 'Chills', 'No', '6 of 10'],
+    },
+    {
+      id: 'case-2',
+      createdAt: earlier.getTime(),
+      level: 'self',
+      complaint: 'Sore throat and runny nose for 3 days',
+      headline: 'You can manage this at home.',
+      reason: 'Rest and fluids should clear a sore throat and runny nose within three days.',
+      answers: ['No', 'No', '4 of 10'],
     },
   ]
 }
@@ -109,34 +152,23 @@ function load(): Partial<Persisted> {
 
 let toastSeq = 1
 
-export function StoreProvider({ children }: { children: ReactNode }) {
-  const [booted, setBooted] = useState(false)
-  const [session, setSession] = useState<Session | null>(null)
-  const [healthDetails, setHealthDetails] = useState<HealthDetails | null>(null)
-  const [healthDetailsSeen, setHealthDetailsSeen] = useState(false)
+export function StoreProvider({ children, initialSession }: { children: ReactNode; initialSession?: Session | null }) {
+  /* State initializes synchronously from saved data plus seeds, so the first render is already complete. */
+  const [initial] = useState(load)
+  const [booted] = useState(true)
+  const [session, setSession] = useState<Session | null>(initialSession ?? initial.session ?? null)
+  const [healthDetails, setHealthDetails] = useState<HealthDetails | null>(initial.healthDetails ?? null)
+  const [healthDetailsSeen, setHealthDetailsSeen] = useState(initial.healthDetailsSeen ?? false)
   const [healthPromptPending, setHealthPromptPending] = useState(false)
-  const [appointments, setAppointments] = useState<Appointment[]>([])
-  const [cases, setCases] = useState<CaseRecord[]>([])
-  const [reminders, setReminders] = useState<Reminder[]>([])
-  const [notifications, setNotifications] = useState<Notif[]>([])
+  const [appointments, setAppointments] = useState<Appointment[]>(initial.appointments ?? seedAppointments())
+  const [cases, setCases] = useState<CaseRecord[]>(initial.cases ?? seedCases())
+  const [reminders, setReminders] = useState<Reminder[]>(initial.reminders ?? seedReminders())
+  const [notifications, setNotifications] = useState<Notif[]>(initial.notifications ?? seedNotifications())
   const [triage, setTriageState] = useState<Triage | null>(null)
-  const [approvedSummary, setApprovedSummary] = useState<TriageSummary | null>(null)
-  const [rowStatus, setRowStatusState] = useState<Record<string, ApptStatus>>({})
+  const [approvedSummary, setApprovedSummary] = useState<TriageSummary | null>(initial.approvedSummary ?? null)
+  const [intake, setIntake] = useState<Intake>({ who: 'me', age: '', sex: '', text: '', zones: [], durationId: '' })
+  const [rowStatus, setRowStatusState] = useState<Record<string, ApptStatus>>(initial.rowStatus ?? {})
   const [toasts, setToasts] = useState<Toast[]>([])
-
-  useEffect(() => {
-    const saved = load()
-    if (saved.session) setSession(saved.session)
-    if (saved.healthDetails) setHealthDetails(saved.healthDetails)
-    if (saved.healthDetailsSeen) setHealthDetailsSeen(true)
-    setAppointments(saved.appointments ?? seedAppointments())
-    if (saved.cases) setCases(saved.cases)
-    setReminders(saved.reminders ?? seedReminders())
-    setNotifications(saved.notifications ?? seedNotifications())
-    if (saved.approvedSummary) setApprovedSummary(saved.approvedSummary)
-    if (saved.rowStatus) setRowStatusState(saved.rowStatus)
-    setBooted(true)
-  }, [])
 
   useEffect(() => {
     if (!booted) return
@@ -163,8 +195,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       notifications,
       triage,
       approvedSummary,
+      intake,
       rowStatus,
       toasts,
+      updateIntake: (patch) => setIntake((i) => ({ ...i, ...patch })),
+      clearIntake: () => setIntake({ who: 'me', age: '', sex: '', text: '', zones: [], durationId: '' }),
       signUp: (name, email, phone) => {
         setSession({ name, email, phone, side: 'patient' })
         setHealthPromptPending(true)

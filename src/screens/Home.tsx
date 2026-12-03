@@ -1,114 +1,168 @@
-import { Link } from 'react-router-dom'
-import { AlertOctagon, AlarmClock, ArrowRight, CalendarDays, Leaf, MapPin, Sparkles } from 'lucide-react'
+import { useMemo } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Baby, ChevronRight, Ear, MapPin, ScanFace, Sparkles, Stethoscope, Users } from 'lucide-react'
 import { useApp } from '../store'
-import { ClinicCard } from '../components'
-import { CLINICS } from '../data'
-import { fmtDate, isoDate, slotToMin } from '../lib'
-import { greeting, todayLong, Object3D } from '../ui'
+import { triageFromCase } from '../sola'
+import { clinicById, type Appointment, type CaseRecord, type Specialty } from '../data'
+import { Object3D, SearchPill, UrgencyBadge } from '../ui'
+import { cn, fmtDate, isoDate, slotToMin } from '../lib'
 
-const TILES = [
-  { to: '/app/care', label: 'Find care', icon: MapPin },
-  { to: '/app/reminders', label: 'Reminders', icon: AlarmClock },
-  { to: '/app/check', label: 'Sola', icon: Sparkles },
-  { to: '/app/emergency', label: 'Emergency', icon: AlertOctagon, danger: true },
+const SPECIALTY_TILES: { id: Specialty; label: string; icon: typeof Stethoscope }[] = [
+  { id: 'general', label: 'General', icon: Stethoscope },
+  { id: 'paediatrics', label: 'Children', icon: Baby },
+  { id: 'dermatology', label: 'Skin', icon: ScanFace },
+  { id: 'ent', label: 'Ear nose throat', icon: Ear },
 ]
 
 export function Home() {
-  const { session, appointments, reminders } = useApp()
+  const { session, appointments, cases, setTriage } = useApp()
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const isNew = params.get('state') === 'new'
   const todayIso = isoDate(new Date())
-  const upcoming = appointments
-    .filter((a) => (a.status === 'booked' || a.status === 'checked_in') && a.date >= todayIso)
-    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : slotToMin(a.time) - slotToMin(b.time)))
-  const next = upcoming[0]
-  const nextClinic = next ? CLINICS.find((c) => c.id === next.clinicId) : null
-  const activeReminder = reminders.find((r) => r.on)
-  const nearby = [...CLINICS].sort((a, b) => a.distanceMin - b.distanceMin).slice(0, 2)
-  const first = session?.name.split(' ')[0]
+
+  const upcoming = useMemo(() => {
+    return appointments
+      .filter((a) => (a.status === 'booked' || a.status === 'checked_in') && a.date >= todayIso)
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : slotToMin(a.time) - slotToMin(b.time)))[0]
+  }, [appointments, todayIso])
+
+  const recent = isNew ? [] : cases.slice(0, 2)
+  const showSeeAll = !isNew && cases.length > 0
+
+  function openCase(c: CaseRecord) {
+    setTriage(triageFromCase(c))
+    navigate('/app/check/result')
+  }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="hidden md:block">
-        <h1 className="h1">
-          {greeting()}, {first}
-        </h1>
-        <p className="caption text-ink-500 mt-1">{todayLong()}</p>
-      </div>
+    <div className="flex flex-col md:grid md:grid-cols-12 md:gap-6">
+      {upcoming && !isNew && <UpcomingCard appt={upcoming} className="-mt-[52px] md:hidden" />}
 
-      <div className="grad rounded-card p-6 md:p-8 flex items-center gap-6">
-        <div className="flex-1">
-          <p className="h2 text-white">Not feeling right?</p>
-          <p className="body text-white mt-1 max-w-[40ch]">Describe what you feel and Sola sorts it in about two minutes.</p>
-          <Link to="/app/check" className="btn btn-on-gradient mt-5">
-            Check symptoms
+      <div className="md:col-span-8 flex flex-col gap-5">
+        <SearchPill
+          value=""
+          onChange={() => undefined}
+          placeholder="Search clinics or specialties"
+          label="Search clinics or specialties"
+          onFocus={() => navigate('/app/care')}
+        />
+
+        <span className="chip cursor-default self-start">
+          <MapPin size={16} strokeWidth={1.75} className="text-indigo-600" />
+          Lekki, Lagos
+        </span>
+
+        <div className="grid grid-cols-2 gap-3">
+          <Link
+            to="/app/check"
+            className="rounded-card bg-indigo-50 p-5 md:p-6 flex flex-col row-span-2 min-h-[210px] md:min-h-[232px]"
+          >
+            <h2 className="h3">Check my symptoms</h2>
+            <p className="caption text-ink-500 mt-1">About 2 minutes</p>
+            <Object3D name="cross" size={112} className="self-end mt-auto" />
           </Link>
-        </div>
-        <Object3D name="stethoscope" size={140} className="hidden sm:block flex-none" />
-      </div>
-
-      {next && nextClinic && (
-        <Link to="/app/appointments" className="card p-5 md:p-6 flex items-center gap-4">
-          <span className="w-11 h-11 rounded-full bg-indigo-50 grid place-items-center text-indigo-600 flex-none">
-            <CalendarDays size={20} strokeWidth={1.75} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="caption text-ink-500">Next visit</p>
-            <p className="label tnum mt-0.5">
-              {fmtDate(next.date)}, {next.time}
-            </p>
-            <p className="caption text-ink-600 mt-0.5 truncate">
-              {nextClinic.name} · {next.doctor}
-            </p>
-          </div>
-          <ArrowRight size={18} strokeWidth={1.75} className="text-ink-500 flex-none" />
-        </Link>
-      )}
-
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {TILES.map((t) => (
-          <Link key={t.label} to={t.to} className="card p-4 md:p-5 flex items-center gap-3">
-            <span className={`w-10 h-10 rounded-xl grid place-items-center flex-none ${t.danger ? 'bg-danger-tint text-danger' : 'bg-indigo-50 text-indigo-600'}`}>
-              <t.icon size={20} strokeWidth={1.75} />
+          <Link to="/app/care" className="card p-4 md:p-5 flex items-center gap-3">
+            <span className="w-10 h-10 rounded-tile bg-indigo-100 grid place-items-center text-indigo-400 flex-none" aria-hidden>
+              <Stethoscope size={20} strokeWidth={1.75} />
             </span>
-            <span className="label">{t.label}</span>
+            <h3 className="h3">Find care</h3>
           </Link>
-        ))}
-      </div>
-
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="h2">Nearby clinics</h2>
-          <Link to="/app/care" className="btn btn-compact btn-ghost">
-            See all
+          <Link to="/app/check" state={{ for: 'someone' }} className="card p-4 md:p-5 flex items-center gap-3">
+            <span className="w-10 h-10 rounded-tile bg-indigo-100 grid place-items-center text-indigo-400 flex-none" aria-hidden>
+              <Users size={20} strokeWidth={1.75} />
+            </span>
+            <h3 className="h3">For someone else</h3>
           </Link>
         </div>
-        <div className="grid md:grid-cols-2 gap-3 md:gap-4">
-          {nearby.map((c) => (
-            <ClinicCard key={c.id} clinic={c} />
+
+        <div className="grid grid-cols-4 gap-2 md:gap-3">
+          {SPECIALTY_TILES.map((s) => (
+            <Link
+              key={s.id}
+              to={`/app/care?specialty=${s.id}`}
+              className="rounded-tile bg-surface-soft py-3 px-2 flex flex-col items-center gap-1.5 text-center hover:bg-indigo-50 transition-colors"
+            >
+              <span className="w-9 h-9 rounded-full bg-indigo-100 grid place-items-center text-indigo-400 flex-none" aria-hidden>
+                <s.icon size={18} strokeWidth={1.75} />
+              </span>
+              <span className="caption text-ink-900 leading-4">{s.label}</span>
+            </Link>
           ))}
         </div>
       </div>
 
-      {activeReminder && (
-        <Link to="/app/reminders" className="card p-5 flex items-center gap-4">
-          <span className="w-11 h-11 rounded-full bg-indigo-50 grid place-items-center text-indigo-600 flex-none">
-            <AlarmClock size={20} strokeWidth={1.75} />
-          </span>
-          <div className="flex-1 min-w-0">
-            <p className="label truncate">{activeReminder.title}</p>
-            <p className="caption text-ink-500 tnum mt-0.5">
-              {activeReminder.repeat} · {activeReminder.time}
-            </p>
-          </div>
-          <ArrowRight size={18} strokeWidth={1.75} className="text-ink-500 flex-none" />
-        </Link>
-      )}
+      <div className="md:col-span-4 flex flex-col gap-5 mt-6 md:mt-0">
+        {upcoming && !isNew && <UpcomingCard appt={upcoming} className="hidden md:block" />}
 
-      <div className="card p-5 flex items-center gap-4">
-        <span className="w-11 h-11 rounded-full bg-care-tint grid place-items-center text-care flex-none">
-          <Leaf size={20} strokeWidth={1.75} />
-        </span>
-        <p className="body text-ink-600">Sleep under a treated net during the rainy season.</p>
+        <section>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="h3">Recent checks</h2>
+            {showSeeAll && (
+              <Link to="/app/history" className="btn btn-compact btn-ghost">
+                See all
+              </Link>
+            )}
+          </div>
+          {recent.length ? (
+            <div className="card overflow-hidden">
+              {recent.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => openCase(c)}
+                  className="w-full text-left p-4 flex items-center gap-3 border-b border-line last:border-b-0 hover:bg-indigo-50 transition-colors"
+                >
+                  <span className="flex-1 min-w-0">
+                    <span className="label block truncate">{c.complaint}</span>
+                    <span className="caption text-ink-500 tnum block mt-0.5">{fmtDate(isoDate(new Date(c.createdAt)))}</span>
+                  </span>
+                  <LevelBadge level={c.level} />
+                  <ChevronRight size={16} strokeWidth={1.75} className="text-ink-500 flex-none" />
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="card p-6">
+              <h3 className="h3">No checks yet</h3>
+              <button type="button" className="btn btn-primary mt-4" onClick={() => navigate('/app/check')}>
+                Check my symptoms
+              </button>
+            </div>
+          )}
+        </section>
       </div>
     </div>
+  )
+}
+
+function LevelBadge({ level }: { level: CaseRecord['level'] }) {
+  if (level === 'unsure') {
+    return (
+      <span className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-indigo-100 text-indigo-900 caption font-medium flex-none">
+        <Sparkles size={14} strokeWidth={1.75} />
+        Not sure
+      </span>
+    )
+  }
+  return <UrgencyBadge level={level} />
+}
+
+function UpcomingCard({ appt, className }: { appt: Appointment; className?: string }) {
+  const navigate = useNavigate()
+  const clinic = clinicById(appt.clinicId)
+  return (
+    <button
+      type="button"
+      onClick={() => navigate(`/app/appointments?visit=${appt.id}`)}
+      className={cn('w-full bg-surface rounded-card p-4 md:p-5 flex items-center gap-3 text-left shadow-e2', className)}
+    >
+      <span className="flex-1 min-w-0">
+        <span className="label tnum block">{fmtDate(appt.date)}, {appt.time}</span>
+        <span className="h3 block truncate mt-0.5">{clinic?.name}</span>
+        <span className="caption text-ink-500 block mt-0.5">{appt.doctor}</span>
+      </span>
+      <ChevronRight size={18} strokeWidth={1.75} className="text-ink-500 flex-none" />
+    </button>
   )
 }

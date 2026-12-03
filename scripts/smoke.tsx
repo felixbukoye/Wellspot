@@ -3,25 +3,41 @@ import * as React from 'react'
 import { renderToString } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../src/App'
+import type { Session } from '../src/data'
 
-const routes: { path: string; expectRedirect?: boolean }[] = [
-  { path: '/' },
-  { path: '/signup' },
+const KEMI: Session = { name: 'Kemi Balogun', email: 'kemi.balogun@example.com', phone: '0801 234 5678', side: 'patient' }
+
+interface Spec {
+  path: string
+  expectRedirect?: boolean
+  signedIn?: boolean
+  mustInclude?: string[]
+  mustNotInclude?: string[]
+}
+
+const specs: Spec[] = [
+  { path: '/', mustInclude: ['Not sure what', 'Check my symptoms'] },
+  { path: '/signup', mustInclude: ['Create your account'] },
   { path: '/app', expectRedirect: true },
   { path: '/app/care', expectRedirect: true },
-  { path: '/app/emergency', expectRedirect: true },
+  { path: '/app/emergency', mustInclude: ['Get emergency help now', 'Call 112', 'Lekki General Hospital', 'Directions', 'Unlock your door', 'I’m safe, go home'] },
+  { path: '/app/check', signedIn: true, mustInclude: ['Who is this check for?', 'Someone else', 'Start'] },
+  { path: '/app/check/describe', signedIn: true, mustInclude: ['What are you feeling?', 'Headache and fever for 2 days', 'How long has this been going on?'] },
+  { path: '/app/check/result', signedIn: true, mustNotInclude: ['Get checked today', 'You can manage this at home'] },
+  { path: '/app/how-sola-works', signedIn: true, mustInclude: ['How Sola works', 'does not diagnose'] },
+  { path: '/app', signedIn: true, mustInclude: ['Kemi', 'Lekki Family Clinic', 'Dr Amaka Eze', '4:30 pm', 'Recent checks', 'Fever and headache for 2 days', 'Urgent'] },
+  { path: '/app?state=new', signedIn: true, mustInclude: ['No checks yet'], mustNotInclude: ['Dr Amaka Eze', 'See all'] },
+  { path: '/app/history', signedIn: true, mustInclude: ['History', 'Sore throat and runny nose for 3 days', 'Urgent'] },
+  { path: '/app/care?specialty=ent', signedIn: true, mustInclude: ['Find care', 'ENT'] },
 ]
 
 let failed = false
 
-for (const { path, expectRedirect } of routes) {
+for (const { path, expectRedirect, signedIn, mustInclude, mustNotInclude } of specs) {
   try {
-    const html = renderToString(
-      <MemoryRouter initialEntries={[path]}>
-        <App />
-      </MemoryRouter>,
-    )
-    console.log(path, 'rendered', html.length, 'chars')
+    const app = signedIn ? <App initialSession={KEMI} /> : <App />
+    const html = renderToString(<MemoryRouter initialEntries={[path]}>{app}</MemoryRouter>)
+    console.log(path, signedIn ? '(signed in)' : '', 'rendered', html.length, 'chars')
     if (expectRedirect) {
       if (html.length > 300) {
         console.error('FAIL: expected a redirect render for', path)
@@ -32,13 +48,17 @@ for (const { path, expectRedirect } of routes) {
         console.error('FAIL: output suspiciously short for', path)
         failed = true
       }
-      if (path === '/' && !html.includes('Not sure what')) {
-        console.error('FAIL: landing headline missing')
-        failed = true
+      for (const text of mustInclude ?? []) {
+        if (!html.includes(text)) {
+          console.error('FAIL:', path, 'missing expected text:', text)
+          failed = true
+        }
       }
-      if (path === '/signup' && !html.includes('Create your account')) {
-        console.error('FAIL: sign up title missing')
-        failed = true
+      for (const text of mustNotInclude ?? []) {
+        if (html.includes(text)) {
+          console.error('FAIL:', path, 'should not contain:', text)
+          failed = true
+        }
       }
     }
   } catch (err) {

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CalendarPlus, MapPin } from 'lucide-react'
 import { useApp } from '../store'
 import { clinicById, type Appointment } from '../data'
@@ -10,10 +10,19 @@ import { cn, fmtDate, fmtPrice, isoDate, slotToMin } from '../lib'
 export function MyAppointments() {
   const { appointments, updateAppointment, pushToast } = useApp()
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming')
   const [detail, setDetail] = useState<Appointment | null>(null)
   const [cancelTarget, setCancelTarget] = useState<Appointment | null>(null)
   const [reminderFor, setReminderFor] = useState<Appointment | null>(null)
+
+  const visitParam = params.get('visit')
+  useEffect(() => {
+    if (!visitParam) return
+    const target = appointments.find((a) => a.id === visitParam)
+    if (target) setDetail(target)
+    setParams({}, { replace: true })
+  }, [visitParam, appointments, setParams])
 
   const todayIso = isoDate(new Date())
   const { upcoming, past } = useMemo(() => {
