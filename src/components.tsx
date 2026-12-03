@@ -230,12 +230,14 @@ export function TriageResultCard({
   reason,
   answers,
   care,
+  date,
 }: {
   level: TriageLevel
   headline: string
   reason: string
   answers: string[]
   care: { icon: string; label: string }[]
+  date?: string
 }) {
   if (level === 'unsure') {
     return (
@@ -245,6 +247,7 @@ export function TriageResultCard({
             <Sparkles size={20} strokeWidth={1.75} />
           </span>
           <span className="label font-semibold text-indigo-900">Not sure</span>
+          {date && <span className="caption text-ink-500 ml-auto tnum">Checked {fmtDate(date)}</span>}
         </div>
         <h1 className="h1 mt-4">{headline}</h1>
         <p className="body text-ink-600 mt-1">{reason}</p>
@@ -279,6 +282,7 @@ export function TriageResultCard({
         <span className="label font-semibold" style={{ color: l.ink }}>
           {l.label}
         </span>
+        {date && <span className="caption text-ink-500 ml-auto tnum">Checked {fmtDate(date)}</span>}
       </div>
       <h1 className="h1 mt-4">{headline}</h1>
       <p className="body text-ink-600 mt-1">{reason}</p>

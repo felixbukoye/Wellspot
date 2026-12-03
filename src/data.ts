@@ -29,7 +29,7 @@ export interface Hospital {
   id: string
   name: string
   area: string
-  distanceMin: number
+  km: string
   maps: string
 }
 
@@ -103,6 +103,7 @@ export interface Triage {
   recommended: string[]
   recommendedCare: string
   complaint: string
+  date?: string
 }
 
 export interface TriageSummary {
@@ -225,9 +226,9 @@ export function clinicById(id: string) {
 }
 
 export const EMERGENCY_HOSPITALS: Hospital[] = [
-  { id: 'reddington', name: 'Reddington Hospital', area: 'Victoria Island', distanceMin: 20, maps: 'Reddington Hospital Victoria Island Lagos' },
-  { id: 'paelon', name: 'Paelon Memorial Hospital', area: 'Victoria Island', distanceMin: 25, maps: 'Paelon Memorial Hospital Victoria Island Lagos' },
-  { id: 'luth', name: 'Lagos University Teaching Hospital', area: 'Idi-Araba', distanceMin: 45, maps: 'Lagos University Teaching Hospital Idi-Araba' },
+  { id: 'lekki-general', name: 'Lekki General Hospital', area: 'Lekki Phase 1', km: '2.1', maps: 'Lekki General Hospital Lagos' },
+  { id: 'vi-emergency', name: 'Victoria Island Emergency Centre', area: 'Victoria Island', km: '4.5', maps: 'Victoria Island Emergency Centre Lagos' },
+  { id: 'ajah-medical', name: 'Ajah Medical Centre', area: 'Ajah', km: '6.0', maps: 'Ajah Medical Centre Lagos' },
 ]
 
 export const KEMI_VISIT_ID = 'v6'

@@ -12,7 +12,7 @@ export function BookAppointment() {
   const { clinicId } = useParams()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const { appointments, addAppointment, updateAppointment, pushToast } = useApp()
+  const { appointments, addAppointment, updateAppointment, pushToast, triage, bookKemiSlot } = useApp()
   const clinic = clinicById(clinicId ?? '')
   const rescheduleId = params.get('reschedule')
   const existing = rescheduleId ? appointments.find((a) => a.id === rescheduleId) : null
@@ -36,6 +36,19 @@ export function BookAppointment() {
       updateAppointment(existing.id, { date, time, doctor, reason: reason || existing.reason, price })
       pushToast('Visit moved')
       navigate('/app/appointments')
+      return
+    }
+    /* Booking Kemi's today 4:30 pm slot after a check attaches the approved triage summary for the clinic side */
+    const isKemiSlot = clinic!.id === 'lekki-family' && date === isoDate(new Date()) && time === '4:30 pm' && triage && triage.level !== 'unsure'
+    if (isKemiSlot) {
+      const id = bookKemiSlot({
+        level: triage!.level as 'urgent' | 'soon' | 'self' | 'emergency',
+        complaint: triage!.complaint,
+        answers: triage!.answers,
+        care: triage!.care,
+        approvedAt: Date.now(),
+      })
+      navigate(`/app/booked/${id}`)
       return
     }
     const id = Math.random().toString(36).slice(2, 10)

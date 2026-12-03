@@ -1,5 +1,6 @@
 import { useEffect, useState, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   AlertCircle,
@@ -211,10 +212,14 @@ export function Logo({ light = false }: { light?: boolean }) {
 
 export function EmergencyBanner() {
   return (
-    <a href="tel:112" className="flex items-center gap-2 h-11 rounded-full bg-danger-tint text-danger-ink px-4 caption font-medium" aria-label="Emergency? Call 112">
+    <Link
+      to="/app/emergency"
+      className="flex items-center gap-2 h-11 rounded-full bg-danger-tint text-danger-ink px-4 caption font-medium self-start"
+      aria-label="Emergency? Call 112. Open emergency help"
+    >
       <AlertOctagon size={16} strokeWidth={1.75} className="text-danger flex-none" />
       Emergency? Call 112.
-    </a>
+    </Link>
   )
 }
 

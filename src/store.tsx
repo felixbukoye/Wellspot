@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Appointment, CaseRecord, HealthDetails, Notif, Reminder, Session, Triage, TriageSummary, ApptStatus } from './data'
+import type { Intake } from './sola'
 import { addDays, isoDate } from './lib'
 
 export interface Toast {
@@ -19,8 +20,11 @@ interface StoreValue {
   notifications: Notif[]
   triage: Triage | null
   approvedSummary: TriageSummary | null
+  intake: Intake
   rowStatus: Record<string, ApptStatus>
   toasts: Toast[]
+  updateIntake: (patch: Partial<Intake>) => void
+  clearIntake: () => void
   signUp: (name: string, email: string, phone: string) => void
   logInDemo: () => void
   enterClinicView: () => void
@@ -162,6 +166,7 @@ export function StoreProvider({ children, initialSession }: { children: ReactNod
   const [notifications, setNotifications] = useState<Notif[]>(initial.notifications ?? seedNotifications())
   const [triage, setTriageState] = useState<Triage | null>(null)
   const [approvedSummary, setApprovedSummary] = useState<TriageSummary | null>(initial.approvedSummary ?? null)
+  const [intake, setIntake] = useState<Intake>({ who: 'me', age: '', sex: '', text: '', zones: [], durationId: '' })
   const [rowStatus, setRowStatusState] = useState<Record<string, ApptStatus>>(initial.rowStatus ?? {})
   const [toasts, setToasts] = useState<Toast[]>([])
 
@@ -190,8 +195,11 @@ export function StoreProvider({ children, initialSession }: { children: ReactNod
       notifications,
       triage,
       approvedSummary,
+      intake,
       rowStatus,
       toasts,
+      updateIntake: (patch) => setIntake((i) => ({ ...i, ...patch })),
+      clearIntake: () => setIntake({ who: 'me', age: '', sex: '', text: '', zones: [], durationId: '' }),
       signUp: (name, email, phone) => {
         setSession({ name, email, phone, side: 'patient' })
         setHealthPromptPending(true)
