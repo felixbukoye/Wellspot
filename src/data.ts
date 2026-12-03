@@ -80,6 +80,15 @@ export interface Session {
   side: 'patient' | 'clinic'
 }
 
+export interface HealthDetails {
+  age: string
+  sex: '' | 'Female' | 'Male' | 'Other'
+  location: string
+  conditions: string[]
+  allergies: string[]
+  medicines: string[]
+}
+
 export interface CareStep {
   icon: string
   label: string

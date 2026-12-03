@@ -1,25 +1,29 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { CalendarDays, MapPin, Stethoscope } from 'lucide-react'
-import { Logo, Modal, Object3D } from '../ui'
+import { Link, useNavigate } from 'react-router-dom'
+import { ShieldCheck } from 'lucide-react'
+import { Logo, Modal, Object3D, UrgencyBadge } from '../ui'
+import { ClinicCard, LoginModal, useAuthGo } from '../components'
+import { CLINICS } from '../data'
 import { useApp } from '../store'
 
-const TILES = [
-  { icon: Stethoscope, title: 'Check symptoms', text: 'Answer a few questions and get a care level.' },
-  { icon: MapPin, title: 'Find care', text: 'Clinics near you with prices and open slots.' },
-  { icon: CalendarDays, title: 'My visits', text: 'Book, reschedule or cancel in two taps.' },
+const HOW = [
+  { object: 'heart', title: 'Describe', text: 'Type what you feel and how long.' },
+  { object: 'stethoscope', title: 'Answer', text: 'Sola asks short follow up questions.' },
+  { object: 'calendar', title: 'Get a plan', text: 'See your care level and book.' },
 ]
 
-const STEPS = [
-  { title: 'Tell Sola what you feel', text: 'Answer five quick questions.' },
-  { title: 'Get a care level', text: 'Emergency, urgent, soon or self care.' },
-  { title: 'Book nearby', text: 'Compare clinics by price and distance.' },
-]
+const FEATURED_IDS = ['lekki-family', 'ikoyi-medical', 'yaba-care']
 
 export function Landing() {
-  const { session } = useApp()
+  const { session, enterClinicView } = useApp()
+  const go = useAuthGo()
+  const navigate = useNavigate()
   const [privacyOpen, setPrivacyOpen] = useState(false)
   const [termsOpen, setTermsOpen] = useState(false)
+  const [howOpen, setHowOpen] = useState(false)
+  const [clinicsOpen, setClinicsOpen] = useState(false)
+  const [loginOpen, setLoginOpen] = useState(false)
+  const featured = FEATURED_IDS.map((id) => CLINICS.find((c) => c.id === id)!).filter(Boolean)
 
   return (
     <div className="min-h-dvh bg-surface">
@@ -27,99 +31,139 @@ export function Landing() {
         <div className="mx-auto max-w-[1120px] px-4 md:px-8">
           <div className="h-[72px] flex items-center justify-between">
             <Logo light />
-            {session ? (
-              <Link to="/app" className="btn btn-compact btn-on-gradient">
-                Open app
-              </Link>
-            ) : (
-              <Link to="/signup" className="btn btn-compact btn-on-gradient">
-                Create account
-              </Link>
-            )}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setClinicsOpen(true)}
+                className="hidden md:inline-flex h-10 px-4 rounded-full label items-center text-white/90 hover:bg-white/10 transition-colors"
+              >
+                For clinics
+              </button>
+              {session ? (
+                <Link to="/app" className="btn btn-compact btn-on-gradient">
+                  Open app
+                </Link>
+              ) : (
+                <>
+                  <button type="button" onClick={() => setLoginOpen(true)} className="btn btn-compact btn-glass">
+                    Log in
+                  </button>
+                  <Link to="/signup" className="btn btn-compact btn-on-gradient">
+                    Sign up
+                  </Link>
+                </>
+              )}
+            </div>
           </div>
         </div>
-        <div className="mx-auto max-w-[1120px] px-4 md:px-8 pt-4 md:pt-8 pb-20 md:pb-24">
-          <div className="grid md:grid-cols-[1fr_auto] gap-6 md:gap-12 items-center">
+
+        <div className="mx-auto max-w-[1120px] px-4 md:px-8 pt-6 md:pt-10 pb-20 md:pb-24">
+          <div className="grid md:grid-cols-2 gap-8 md:gap-10 items-center">
             <div>
-              <h1 className="h-display text-white max-w-[16ch]">Care that starts with what you feel.</h1>
-              <p className="body-lg text-white mt-4 max-w-[44ch]">Check symptoms with Sola, then book a clinic near you in minutes.</p>
-              <div className="flex flex-wrap gap-3 mt-8">
-                <Link to="/signup" className="btn btn-on-gradient">
-                  Check symptoms
-                </Link>
-                <Link to="/signup" className="btn btn-glass">
-                  Find care near you
-                </Link>
+              <h1 className="h-display text-white">
+                <span className="block">Not sure what&rsquo;s wrong?</span>
+                <span className="block">Find out what to do next.</span>
+              </h1>
+              <p className="body-lg text-white mt-4 max-w-[44ch]">Answer a few questions. Get clear next steps and book a clinic in minutes.</p>
+              <div className="flex flex-col md:flex-row gap-3 mt-8">
+                <button type="button" onClick={() => go('/app/check')} className="btn btn-on-gradient w-full md:w-auto">
+                  Check my symptoms
+                </button>
+                <button type="button" onClick={() => go('/app/care')} className="btn btn-glass w-full md:w-auto">
+                  Find a clinic
+                </button>
               </div>
             </div>
-            <Object3D name="cross" size={200} className="hidden md:block" />
-          </div>
-          <div className="flex md:grid md:grid-cols-3 gap-3 md:gap-4 mt-10 md:mt-14 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0">
-            {TILES.map((t) => (
-              <div key={t.title} className="glass rounded-tile p-5 min-w-[240px] md:min-w-0">
-                <span className="w-10 h-10 rounded-full bg-white/15 grid place-items-center text-white">
-                  <t.icon size={20} strokeWidth={1.75} />
-                </span>
-                <p className="label text-white mt-4">{t.title}</p>
-                <p className="caption text-white mt-1">{t.text}</p>
+            <div className="flex flex-col items-center md:items-end">
+              <div className="relative">
+                <Object3D name="cross" size={340} className="hidden sm:block" />
+                <Object3D name="cross" size={210} className="sm:hidden" />
+                <div className="glass rounded-card p-4 flex flex-col gap-2 items-start mt-4 md:mt-0 md:absolute md:-bottom-3 md:-left-14">
+                  <UrgencyBadge level="urgent" />
+                  <span className="label text-white">See a doctor today</span>
+                </div>
               </div>
-            ))}
+            </div>
           </div>
         </div>
       </header>
 
       <main className="bg-surface rounded-t-[32px] -mt-8 relative z-10">
-        <section className="mx-auto max-w-[1120px] px-4 md:px-8 pt-12 md:pt-16 pb-4">
-          <h2 className="h2">Three steps to the right care</h2>
+        <section className="mx-auto max-w-[1120px] px-4 md:px-8 pt-10 md:pt-14">
+          <h2 className="h2">How it works</h2>
           <div className="grid md:grid-cols-3 gap-3 md:gap-4 mt-6">
-            {STEPS.map((s, i) => (
-              <div key={s.title} className="card p-5 md:p-6">
-                <span className="w-10 h-10 rounded-full bg-indigo-600 text-white label grid place-items-center tnum">{i + 1}</span>
-                <p className="h3 mt-4">{s.title}</p>
-                <p className="body text-ink-600 mt-1">{s.text}</p>
+            {HOW.map((h) => (
+              <div key={h.title} className="card p-6">
+                <Object3D name={h.object} size={96} />
+                <h3 className="h3 mt-4">{h.title}</h3>
+                <p className="body text-ink-600 mt-1">{h.text}</p>
               </div>
             ))}
           </div>
         </section>
 
-        <section className="mx-auto max-w-[1120px] px-4 md:px-8 py-10 md:py-14">
-          <div className="grad rounded-card p-6 md:p-10 flex flex-col md:flex-row items-start md:items-center gap-6 md:gap-10">
-            <div className="flex-1">
-              <h2 className="h2 text-white">Feel something today?</h2>
-              <p className="body text-white mt-2">Sola sorts your symptoms in about two minutes.</p>
-              <Link to="/signup" className="btn btn-on-gradient mt-6">
-                Check symptoms
-              </Link>
-            </div>
+        <section className="mx-auto max-w-[1120px] px-4 md:px-8 pt-8 md:pt-10">
+          <div className="card p-5 flex items-center gap-3">
+            <span className="w-10 h-10 rounded-full bg-indigo-50 grid place-items-center text-indigo-600 flex-none" aria-hidden>
+              <ShieldCheck size={20} strokeWidth={1.75} />
+            </span>
+            <p className="body text-ink-600">Sola guides you to care. It does not diagnose.</p>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-[1120px] px-4 md:px-8 pt-10 md:pt-12 pb-12 md:pb-16">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="h2">Featured clinics</h2>
+            <button type="button" className="btn btn-compact btn-ghost" onClick={() => go('/app/care')}>
+              See all
+            </button>
+          </div>
+          <div className="hidden md:grid md:grid-cols-3 gap-4">
+            {featured.map((c) => (
+              <ClinicCard key={c.id} clinic={c} />
+            ))}
+          </div>
+          <div className="flex md:hidden gap-3 overflow-x-auto no-scrollbar -mx-4 px-4 pb-1 snap-x">
+            {featured.map((c) => (
+              <div key={c.id} className="min-w-[300px] snap-start">
+                <ClinicCard clinic={c} />
+              </div>
+            ))}
           </div>
         </section>
 
         <footer className="border-t border-line">
           <div className="mx-auto max-w-[1120px] px-4 md:px-8 py-8 flex flex-col md:flex-row md:items-center gap-4">
             <Logo />
-            <p className="caption text-ink-500 md:mx-6">Sola guides you to care. It does not diagnose.</p>
-            <div className="flex items-center gap-2 md:ml-auto">
+            <div className="flex flex-wrap items-center gap-1 md:mx-4">
+              <button type="button" className="btn btn-compact btn-ghost" onClick={() => setClinicsOpen(true)}>
+                For clinics
+              </button>
               <button type="button" className="btn btn-compact btn-ghost" onClick={() => setPrivacyOpen(true)}>
                 Privacy
               </button>
               <button type="button" className="btn btn-compact btn-ghost" onClick={() => setTermsOpen(true)}>
                 Terms
               </button>
-              <span className="caption text-ink-500 ml-2">© 2026 Wellspot</span>
+              <button type="button" className="btn btn-compact btn-ghost" onClick={() => setHowOpen(true)}>
+                How Sola works
+              </button>
             </div>
+            <span className="caption text-ink-500 md:ml-auto">© 2026 Wellspot</span>
           </div>
         </footer>
       </main>
 
       <Modal open={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Privacy">
         <p className="body text-ink-600">
-          Wellspot stores your symptom answers, visits and reminders in this browser. Nothing is sent to a server.
-          Deleting your browser data removes everything Wellspot knows about you.
+          Wellspot stores your details and symptom answers in this browser. Nothing is sent to a server. Health details are shared with a clinic only when you
+          choose.
         </p>
         <button type="button" className="btn btn-primary w-full mt-6" onClick={() => setPrivacyOpen(false)}>
           Close
         </button>
       </Modal>
+
       <Modal open={termsOpen} onClose={() => setTermsOpen(false)} title="Terms">
         <p className="body text-ink-600">
           Wellspot guides you to care. It does not diagnose. In an emergency, call 112 or go to the nearest emergency unit.
@@ -128,6 +172,34 @@ export function Landing() {
           Close
         </button>
       </Modal>
+
+      <Modal open={howOpen} onClose={() => setHowOpen(false)} title="How Sola works">
+        <div className="flex flex-col gap-3">
+          <p className="body text-ink-600">Sola asks a few questions about what you feel.</p>
+          <p className="body text-ink-600">Your answers sort into a care level: Emergency, Urgent, Soon or Self care.</p>
+          <p className="body text-ink-600">Sola does not diagnose and does not name medicines.</p>
+        </div>
+        <button type="button" className="btn btn-primary w-full mt-6" onClick={() => setHowOpen(false)}>
+          Close
+        </button>
+      </Modal>
+
+      <Modal open={clinicsOpen} onClose={() => setClinicsOpen(false)} title="Wellspot for clinics">
+        <p className="body text-ink-600">A dashboard for your schedule, booking requests and patient visits.</p>
+        <button
+          type="button"
+          className="btn btn-primary w-full mt-6"
+          onClick={() => {
+            enterClinicView()
+            setClinicsOpen(false)
+            navigate('/clinic')
+          }}
+        >
+          Open clinic view
+        </button>
+      </Modal>
+
+      <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} next="/app" />
     </div>
   )
 }

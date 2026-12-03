@@ -9,20 +9,18 @@ import {
   CalendarDays,
   CalendarRange,
   CheckCheck,
-  CloudOff,
   FileText,
   Home,
   LayoutDashboard,
   LogOut,
   MapPin,
   Settings,
-  ShieldCheck,
   Stethoscope,
-  Trash2,
   type LucideIcon,
 } from 'lucide-react'
 import { useApp } from './store'
 import { Logo, SidePanel as Sheet, Toasts, SPRING, Input, greeting, todayLong, useMediaQuery } from './ui'
+import { HealthDetailsSheet } from './screens/HealthDetails'
 import { cn } from './lib'
 import type { Notif } from './data'
 
@@ -269,56 +267,11 @@ function NotificationsBody() {
   )
 }
 
-function ConsentSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { setConsent } = useApp()
-  const rows = [
-    { icon: ShieldCheck, text: 'Saved in this browser only' },
-    { icon: CloudOff, text: 'Nothing is sent to a server' },
-    { icon: Trash2, text: 'Delete your data any time' },
-  ]
-  return (
-    <Sheet open={open} onClose={onClose} title="Your data, your call.">
-      <p className="body text-ink-600">Wellspot keeps your symptom answers, visits and reminders in this browser.</p>
-      <div className="flex flex-col gap-3 mt-4">
-        {rows.map((r) => (
-          <div key={r.text} className="flex items-center gap-3">
-            <span className="w-9 h-9 rounded-full bg-indigo-50 grid place-items-center text-indigo-600 flex-none">
-              <r.icon size={18} strokeWidth={1.75} />
-            </span>
-            <span className="body">{r.text}</span>
-          </div>
-        ))}
-      </div>
-      <button
-        type="button"
-        className="btn btn-primary w-full mt-6"
-        onClick={() => {
-          setConsent('accepted')
-          onClose()
-        }}
-      >
-        Accept
-      </button>
-      <button
-        type="button"
-        className="btn btn-ghost w-full mt-2"
-        onClick={() => {
-          setConsent('declined')
-          onClose()
-        }}
-      >
-        Decline
-      </button>
-    </Sheet>
-  )
-}
-
 function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { session, consent, updateProfile, signOut, switchSide, pushToast, setConsent } = useApp()
+  const { session, updateProfile, signOut, switchSide, pushToast } = useApp()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
-  const [consentOpen, setConsentOpen] = useState(false)
 
   useEffect(() => {
     if (open && session) {
@@ -329,61 +282,48 @@ function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => void })
   }, [open, session])
 
   if (!session || !open) return null
-  const consentLabel = consent === 'accepted' ? 'On' : consent === 'declined' ? 'Off' : 'Not set'
 
   return (
-    <>
-      <Sheet open={open} onClose={onClose} title="Profile and settings">
-        <div className="flex flex-col gap-4">
-          <Input label="Name" id="pf-name" value={name} onChange={(e) => setName(e.target.value)} />
-          <Input label="Email" id="pf-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <Input label="Phone" id="pf-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-          <div className="flex items-center justify-between card p-4">
-            <div>
-              <p className="label">Data saving</p>
-              <p className="caption text-ink-500 mt-0.5">{consentLabel}</p>
-            </div>
-            <button type="button" className="btn btn-compact btn-secondary" onClick={() => setConsentOpen(true)}>
-              Change
-            </button>
-          </div>
-          <button
-            type="button"
-            className="btn btn-primary w-full"
-            onClick={() => {
-              updateProfile(name.trim(), email.trim(), phone.trim())
-              pushToast('Profile saved')
-              onClose()
-            }}
-          >
-            Save changes
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary w-full"
-            onClick={() => {
-              switchSide()
-              onClose()
-            }}
-          >
-            <ArrowLeftRight size={18} strokeWidth={1.75} />
-            {session.side === 'patient' ? 'Switch to clinic view' : 'Switch to patient view'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-destructive w-full"
-            onClick={() => {
-              signOut()
-              onClose()
-              pushToast('Signed out')
-            }}
-          >
-            Sign out
-          </button>
-        </div>
-      </Sheet>
-      <ConsentSheet open={consentOpen} onClose={() => setConsentOpen(false)} />
-    </>
+    <Sheet open={open} onClose={onClose} title="Profile and settings">
+      <div className="flex flex-col gap-4">
+        <Input label="Name" id="pf-name" value={name} onChange={(e) => setName(e.target.value)} />
+        <Input label="Email" id="pf-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Input label="Phone" id="pf-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <button
+          type="button"
+          className="btn btn-primary w-full"
+          onClick={() => {
+            updateProfile(name.trim(), email.trim(), phone.trim())
+            pushToast('Profile saved')
+            onClose()
+          }}
+        >
+          Save changes
+        </button>
+        <button
+          type="button"
+          className="btn btn-secondary w-full"
+          onClick={() => {
+            switchSide()
+            onClose()
+          }}
+        >
+          <ArrowLeftRight size={18} strokeWidth={1.75} />
+          {session.side === 'patient' ? 'Switch to clinic view' : 'Switch to patient view'}
+        </button>
+        <button
+          type="button"
+          className="btn btn-destructive w-full"
+          onClick={() => {
+            signOut()
+            onClose()
+            pushToast('Signed out')
+          }}
+        >
+          Sign out
+        </button>
+      </div>
+    </Sheet>
   )
 }
 
@@ -436,16 +376,19 @@ function MobileHeader({ onBell, onAvatar, unread }: { onBell?: () => void; onAva
 }
 
 export function PatientShell() {
-  const { session, booted, notifications, consent } = useApp()
+  const { session, booted, notifications, healthPromptPending, clearHealthPrompt } = useApp()
   const [avatarOpen, setAvatarOpen] = useState(false)
   const [bellOpen, setBellOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
-  const [consentOpen, setConsentOpen] = useState(false)
+  const [healthOpen, setHealthOpen] = useState(false)
   const unread = notifications.filter((n) => !n.read).length
 
   useEffect(() => {
-    if (booted && session && consent === 'unset') setConsentOpen(true)
-  }, [booted, session, consent])
+    if (booted && session?.side === 'patient' && healthPromptPending) {
+      setHealthOpen(true)
+      clearHealthPrompt()
+    }
+  }, [booted, session, healthPromptPending, clearHealthPrompt])
 
   if (!booted) return <div className="min-h-dvh bg-canvas" />
   if (!session) return <Navigate to="/" replace />
@@ -466,7 +409,7 @@ export function PatientShell() {
         <NotificationsBody />
       </Sheet>
       <ProfileSheet open={profileOpen} onClose={() => setProfileOpen(false)} />
-      <ConsentSheet open={consentOpen} onClose={() => setConsentOpen(false)} />
+      <HealthDetailsSheet open={healthOpen} onClose={() => setHealthOpen(false)} />
       <Toasts />
     </div>
   )

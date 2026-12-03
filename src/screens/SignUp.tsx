@@ -1,136 +1,210 @@
 import { useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { AlertCircle, CalendarDays, ShieldCheck, Stethoscope } from 'lucide-react'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { AlertCircle, ArrowLeft, Check, Eye, EyeOff } from 'lucide-react'
+import { Input, Logo, Modal } from '../ui'
+import { LoginModal } from '../components'
 import { useApp } from '../store'
-import { Logo, Object3D } from '../ui'
 import { cn } from '../lib'
 
 export function SignUp() {
   const { session, signUp } = useApp()
   const navigate = useNavigate()
-  const [name, setName] = useState('Kemi Balogun')
-  const [email, setEmail] = useState('kemi.balogun@example.com')
-  const [phone, setPhone] = useState('0801 234 5678')
-  const [errors, setErrors] = useState<{ name?: string; email?: string; phone?: string }>({})
+  const [params] = useSearchParams()
+  const next = params.get('next') ?? '/app'
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [agree, setAgree] = useState(false)
+  const [errors, setErrors] = useState<{ name?: string; phone?: string; email?: string; password?: string; agree?: string }>({})
+  const [privacyOpen, setPrivacyOpen] = useState(false)
+  const [termsOpen, setTermsOpen] = useState(false)
+  const [loginOpen, setLoginOpen] = useState(false)
 
-  if (session) return <Navigate to="/app" replace />
+  if (session) return <Navigate to={next} replace />
 
   function submit() {
-    const next: typeof errors = {}
-    if (!name.trim()) next.name = 'Enter your name.'
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) next.email = 'Enter a valid email address.'
-    if (phone.trim() && !/^[0-9+\-\s()]{7,}$/.test(phone.trim())) next.phone = 'Enter a valid phone number.'
-    setErrors(next)
-    if (Object.keys(next).length) return
+    const nextErrors: typeof errors = {}
+    if (!name.trim()) nextErrors.name = 'Enter your full name.'
+    if (!/^\+?[0-9][0-9\s-]{6,}$/.test(phone.trim())) nextErrors.phone = 'Enter a valid phone number.'
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) nextErrors.email = 'Enter a valid email address.'
+    if (password.length < 8) nextErrors.password = 'Use at least 8 characters.'
+    if (!agree) nextErrors.agree = 'Agree to the terms to continue.'
+    setErrors(nextErrors)
+    if (Object.keys(nextErrors).length) return
     signUp(name.trim(), email.trim(), phone.trim())
-    navigate('/app')
+    navigate(next)
   }
 
-  const points = [
-    { icon: Stethoscope, text: 'Check symptoms with Sola' },
-    { icon: CalendarDays, text: 'Book and manage visits' },
-    { icon: ShieldCheck, text: 'Your data stays on this device' },
-  ]
-
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-2 bg-surface">
-      <div className="grad hidden md:flex flex-col p-8">
-        <Logo light />
-        <div className="my-auto max-w-[440px]">
-          <h1 className="h1 text-white">One account, two views.</h1>
-          <p className="body-lg text-white mt-3">Wellspot for your care. Clinic view for your practice.</p>
-          <div className="flex flex-col gap-4 mt-8">
-            {points.map((p) => (
-              <div key={p.text} className="flex items-center gap-3">
-                <span className="w-10 h-10 rounded-full glass grid place-items-center text-white flex-none">
-                  <p.icon size={20} strokeWidth={1.75} />
-                </span>
-                <span className="body text-white">{p.text}</span>
-              </div>
-            ))}
-          </div>
+    <div className="min-h-dvh bg-canvas">
+      <div className="grad h-[132px] px-4 md:px-8">
+        <div className="mx-auto max-w-[1120px] h-full flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            aria-label="Back to home"
+            className="w-11 h-11 rounded-full glass grid place-items-center text-white flex-none"
+          >
+            <ArrowLeft size={20} strokeWidth={1.75} />
+          </button>
+          <Logo light />
         </div>
-        <Object3D name="stethoscope" size={140} className="self-start" />
       </div>
 
-      <div className="flex flex-col px-4 py-8 md:px-12 md:py-0 min-h-dvh md:min-h-dvh">
-        <div className="md:hidden">
-          <Logo />
-        </div>
-        <div className="my-auto w-full max-w-[400px] mx-auto py-10">
-          <h1 className="h1">Create account</h1>
+      <div className="px-4 pb-16 -mt-[76px] relative z-10 flex justify-center">
+        <div className="bg-surface rounded-modal p-6 w-full max-w-[440px]">
+          <h1 className="h2">Create your account</h1>
           <form
-            className="mt-6 flex flex-col gap-4"
+            className="mt-5 flex flex-col gap-4"
+            noValidate
             onSubmit={(e) => {
               e.preventDefault()
               submit()
             }}
           >
+            <Input
+              label="Full name"
+              id="su-name"
+              value={name}
+              error={errors.name}
+              autoComplete="name"
+              onChange={(e) => {
+                setName(e.target.value)
+                if (errors.name) setErrors((x) => ({ ...x, name: undefined }))
+              }}
+            />
+            <Input
+              label="Phone number"
+              id="su-phone"
+              type="tel"
+              value={phone}
+              error={errors.phone}
+              autoComplete="tel"
+              placeholder="0801 234 5678"
+              onChange={(e) => {
+                setPhone(e.target.value)
+                if (errors.phone) setErrors((x) => ({ ...x, phone: undefined }))
+              }}
+            />
+            <Input
+              label="Email"
+              id="su-email"
+              type="email"
+              value={email}
+              error={errors.email}
+              autoComplete="email"
+              onChange={(e) => {
+                setEmail(e.target.value)
+                if (errors.email) setErrors((x) => ({ ...x, email: undefined }))
+              }}
+            />
             <div>
-              <label className="label block mb-2" htmlFor="su-name">
-                Name
+              <label className="label block mb-2" htmlFor="su-password">
+                Password
               </label>
-              <input
-                id="su-name"
-                className={cn('input', errors.name && 'input-error')}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                autoComplete="name"
-              />
-              {errors.name && (
+              <div className="relative">
+                <input
+                  id="su-password"
+                  type={showPassword ? 'text' : 'password'}
+                  className={cn('input pr-12', errors.password && 'input-error')}
+                  value={password}
+                  autoComplete="new-password"
+                  onChange={(e) => {
+                    setPassword(e.target.value)
+                    if (errors.password) setErrors((x) => ({ ...x, password: undefined }))
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 icon-btn"
+                >
+                  {showPassword ? <EyeOff size={18} strokeWidth={1.75} /> : <Eye size={18} strokeWidth={1.75} />}
+                </button>
+              </div>
+              {errors.password && (
                 <p className="caption text-danger-ink flex items-center gap-1.5 mt-2">
                   <AlertCircle size={14} strokeWidth={1.75} />
-                  {errors.name}
+                  {errors.password}
                 </p>
               )}
             </div>
+
             <div>
-              <label className="label block mb-2" htmlFor="su-email">
-                Email
-              </label>
-              <input
-                id="su-email"
-                className={cn('input', errors.email && 'input-error')}
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-              />
-              {errors.email && (
+              <div className="flex items-start gap-3">
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={agree}
+                  aria-label="I agree to the Terms and Privacy Policy"
+                  onClick={() => {
+                    setAgree((v) => !v)
+                    if (errors.agree) setErrors((x) => ({ ...x, agree: undefined }))
+                  }}
+                  className="relative w-11 h-11 -ml-2 flex-none grid place-items-center rounded-full"
+                >
+                  <span
+                    className={cn(
+                      'w-6 h-6 rounded-md grid place-items-center border transition-colors',
+                      agree ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-surface-soft border-line text-transparent',
+                    )}
+                  >
+                    <Check size={16} strokeWidth={2.5} />
+                  </span>
+                </button>
+                <p className="body text-ink-600 mt-2.5">
+                  I agree to the{' '}
+                  <button type="button" className="text-indigo-700 font-medium" onClick={() => setTermsOpen(true)}>
+                    Terms
+                  </button>{' '}
+                  and{' '}
+                  <button type="button" className="text-indigo-700 font-medium" onClick={() => setPrivacyOpen(true)}>
+                    Privacy Policy
+                  </button>
+                </p>
+              </div>
+              {errors.agree && (
                 <p className="caption text-danger-ink flex items-center gap-1.5 mt-2">
                   <AlertCircle size={14} strokeWidth={1.75} />
-                  {errors.email}
+                  {errors.agree}
                 </p>
               )}
             </div>
-            <div>
-              <label className="label block mb-2" htmlFor="su-phone">
-                Phone
-              </label>
-              <input
-                id="su-phone"
-                className={cn('input', errors.phone && 'input-error')}
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                autoComplete="tel"
-              />
-              {errors.phone && (
-                <p className="caption text-danger-ink flex items-center gap-1.5 mt-2">
-                  <AlertCircle size={14} strokeWidth={1.75} />
-                  {errors.phone}
-                </p>
-              )}
-            </div>
-            <button type="submit" className="btn btn-primary w-full mt-2">
+
+            <button type="submit" className="btn btn-primary w-full mt-1">
               Create account
             </button>
-            <button type="button" className="btn btn-ghost w-full" onClick={() => navigate('/')}>
-              Back
-            </button>
+            <p className="caption text-ink-500 text-center">
+              Have an account?{' '}
+              <button type="button" className="text-indigo-700 font-medium" onClick={() => setLoginOpen(true)}>
+                Log in
+              </button>
+            </p>
           </form>
         </div>
       </div>
+
+      <Modal open={termsOpen} onClose={() => setTermsOpen(false)} title="Terms">
+        <p className="body text-ink-600">
+          Wellspot guides you to care. It does not diagnose. In an emergency, call 112 or go to the nearest emergency unit.
+        </p>
+        <button type="button" className="btn btn-primary w-full mt-6" onClick={() => setTermsOpen(false)}>
+          Close
+        </button>
+      </Modal>
+      <Modal open={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Privacy">
+        <p className="body text-ink-600">
+          Wellspot stores your details and symptom answers in this browser. Nothing is sent to a server. Health details are shared with a clinic only when you
+          choose.
+        </p>
+        <button type="button" className="btn btn-primary w-full mt-6" onClick={() => setPrivacyOpen(false)}>
+          Close
+        </button>
+      </Modal>
+      <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} next={next} />
     </div>
   )
 }

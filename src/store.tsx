@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { Appointment, CaseRecord, Notif, Reminder, Session, Triage, TriageSummary, ApptStatus } from './data'
+import type { Appointment, CaseRecord, HealthDetails, Notif, Reminder, Session, Triage, TriageSummary, ApptStatus } from './data'
 import { addDays, isoDate } from './lib'
 
 export interface Toast {
@@ -10,7 +10,9 @@ export interface Toast {
 interface StoreValue {
   booted: boolean
   session: Session | null
-  consent: 'unset' | 'accepted' | 'declined'
+  healthDetails: HealthDetails | null
+  healthDetailsSeen: boolean
+  healthPromptPending: boolean
   appointments: Appointment[]
   cases: CaseRecord[]
   reminders: Reminder[]
@@ -20,10 +22,14 @@ interface StoreValue {
   rowStatus: Record<string, ApptStatus>
   toasts: Toast[]
   signUp: (name: string, email: string, phone: string) => void
+  logInDemo: () => void
+  enterClinicView: () => void
   updateProfile: (name: string, email: string, phone: string) => void
   signOut: () => void
   switchSide: () => void
-  setConsent: (v: 'accepted' | 'declined') => void
+  saveHealthDetails: (d: HealthDetails) => void
+  skipHealthDetails: () => void
+  clearHealthPrompt: () => void
   addAppointment: (a: Appointment) => void
   updateAppointment: (id: string, patch: Partial<Appointment>) => void
   addCase: (c: CaseRecord) => void
@@ -41,6 +47,10 @@ interface StoreValue {
 const StoreContext = createContext<StoreValue | null>(null)
 
 const KEY = 'wellspot_state_v2'
+
+const KEMI: Session = { name: 'Kemi Balogun', email: 'kemi.balogun@example.com', phone: '0801 234 5678', side: 'patient' }
+const KEMI_HEALTH: HealthDetails = { age: '31', sex: 'Female', location: 'Lekki, Lagos', conditions: [], allergies: [], medicines: [] }
+const CLINIC_USER: Session = { name: 'Dr Tunde Bello', email: 'tunde.bello@lekki-family.ng', phone: '0802 345 6789', side: 'clinic' }
 
 function seedAppointments(): Appointment[] {
   const past = isoDate(addDays(new Date(), -12))
@@ -77,7 +87,8 @@ function seedNotifications(): Notif[] {
 
 interface Persisted {
   session: Session | null
-  consent: 'unset' | 'accepted' | 'declined'
+  healthDetails: HealthDetails | null
+  healthDetailsSeen: boolean
   appointments: Appointment[]
   cases: CaseRecord[]
   reminders: Reminder[]
@@ -101,7 +112,9 @@ let toastSeq = 1
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [booted, setBooted] = useState(false)
   const [session, setSession] = useState<Session | null>(null)
-  const [consent, setConsentState] = useState<'unset' | 'accepted' | 'declined'>('unset')
+  const [healthDetails, setHealthDetails] = useState<HealthDetails | null>(null)
+  const [healthDetailsSeen, setHealthDetailsSeen] = useState(false)
+  const [healthPromptPending, setHealthPromptPending] = useState(false)
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [cases, setCases] = useState<CaseRecord[]>([])
   const [reminders, setReminders] = useState<Reminder[]>([])
@@ -114,7 +127,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const saved = load()
     if (saved.session) setSession(saved.session)
-    if (saved.consent) setConsentState(saved.consent)
+    if (saved.healthDetails) setHealthDetails(saved.healthDetails)
+    if (saved.healthDetailsSeen) setHealthDetailsSeen(true)
     setAppointments(saved.appointments ?? seedAppointments())
     if (saved.cases) setCases(saved.cases)
     setReminders(saved.reminders ?? seedReminders())
@@ -126,10 +140,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!booted) return
-    const payload: Persisted = { session, consent, appointments, cases, reminders, notifications, approvedSummary, rowStatus }
-    if (consent === 'accepted') localStorage.setItem(KEY, JSON.stringify(payload))
-    else if (consent === 'declined') localStorage.removeItem(KEY)
-  }, [booted, session, consent, appointments, cases, reminders, notifications, approvedSummary, rowStatus])
+    const payload: Persisted = { session, healthDetails, healthDetailsSeen, appointments, cases, reminders, notifications, approvedSummary, rowStatus }
+    localStorage.setItem(KEY, JSON.stringify(payload))
+  }, [booted, session, healthDetails, healthDetailsSeen, appointments, cases, reminders, notifications, approvedSummary, rowStatus])
 
   const pushToast = useCallback((text: string) => {
     const id = toastSeq++
@@ -141,7 +154,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     () => ({
       booted,
       session,
-      consent,
+      healthDetails,
+      healthDetailsSeen,
+      healthPromptPending,
       appointments,
       cases,
       reminders,
@@ -152,7 +167,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       toasts,
       signUp: (name, email, phone) => {
         setSession({ name, email, phone, side: 'patient' })
-        setConsentState('unset')
+        setHealthPromptPending(true)
+      },
+      logInDemo: () => {
+        setSession(KEMI)
+        setHealthDetails((h) => h ?? KEMI_HEALTH)
+        setHealthDetailsSeen(true)
+        setHealthPromptPending(false)
+      },
+      enterClinicView: () => {
+        setSession(CLINIC_USER)
+        setHealthPromptPending(false)
       },
       updateProfile: (name, email, phone) => {
         if (name) setSession((s) => (s ? { ...s, name } : s))
@@ -160,8 +185,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (phone) setSession((s) => (s ? { ...s, phone } : s))
       },
       signOut: () => setSession(null),
-      switchSide: () => setSession((s) => (s ? { ...s, side: s.side === 'patient' ? 'clinic' : 'patient' } : s)),
-      setConsent: (v) => setConsentState(v),
+      switchSide: () =>
+        setSession((s) => {
+          if (!s) return s
+          return s.side === 'patient' ? CLINIC_USER : KEMI
+        }),
+      saveHealthDetails: (d) => {
+        setHealthDetails(d)
+        setHealthDetailsSeen(true)
+        setHealthPromptPending(false)
+      },
+      skipHealthDetails: () => {
+        setHealthDetailsSeen(true)
+        setHealthPromptPending(false)
+      },
+      clearHealthPrompt: () => setHealthPromptPending(false),
       addAppointment: (a) => setAppointments((list) => [a, ...list]),
       updateAppointment: (id, patch) => setAppointments((list) => list.map((a) => (a.id === id ? { ...a, ...patch } : a))),
       addCase: (c) => setCases((list) => [c, ...list]),
@@ -203,7 +241,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       markAllRead: () => setNotifications((list) => list.map((n) => ({ ...n, read: true }))),
       pushToast,
     }),
-    [booted, session, consent, appointments, cases, reminders, notifications, triage, approvedSummary, rowStatus, toasts, pushToast],
+    [booted, session, healthDetails, healthDetailsSeen, healthPromptPending, appointments, cases, reminders, notifications, triage, approvedSummary, rowStatus, toasts, pushToast],
   )
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

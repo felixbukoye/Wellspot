@@ -1,10 +1,23 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import { AlarmClock, Clock, MapPin, Sparkles } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { AlarmClock, Clock, Eye, EyeOff, MapPin, Sparkles } from 'lucide-react'
 import { clinicById, type Clinic, type TriageLevel } from './data'
 import { addDays, cn, fmtDate, fmtDayNum, fmtMonth, fmtPrice, fmtTime12, fmtWeekday, isoDate, nextFreeSlot, SLOT_TIMES, slotPast, slotTaken } from './lib'
 import { useApp } from './store'
-import { CareRow, LevelIconCircle, LEVELS, Modal } from './ui'
+import { Button, CareRow, Input, LevelIconCircle, LEVELS, Modal } from './ui'
+
+/* Navigate to a patient route, routing guests through sign up with the destination kept */
+export function useAuthGo() {
+  const { session } = useApp()
+  const navigate = useNavigate()
+  return useCallback(
+    (path: string) => {
+      if (session) navigate(path)
+      else navigate(`/signup?next=${encodeURIComponent(path)}`)
+    },
+    [session, navigate],
+  )
+}
 
 export function ClinicLogo({ id, size = 56 }: { id: string; size?: number }) {
   const clinic = clinicById(id)
@@ -27,6 +40,7 @@ export function ClinicLogo({ id, size = 56 }: { id: string; size?: number }) {
 
 export function ClinicCard({ clinic, recommended }: { clinic: Clinic; recommended?: boolean }) {
   const slot = useMemo(() => nextFreeSlot(clinic.id), [clinic.id])
+  const go = useAuthGo()
   return (
     <div className="card p-5 md:p-6 relative">
       {recommended && (
@@ -35,7 +49,18 @@ export function ClinicCard({ clinic, recommended }: { clinic: Clinic; recommende
           Recommended by Sola
         </span>
       )}
-      <Link to={`/app/care/${clinic.id}`} className="flex gap-4">
+      <div
+        role="link"
+        tabIndex={0}
+        onClick={() => go(`/app/care/${clinic.id}`)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            go(`/app/care/${clinic.id}`)
+          }
+        }}
+        className="flex gap-4 cursor-pointer"
+      >
         <ClinicLogo id={clinic.id} size={72} />
         <div className="min-w-0">
           <h3 className={cn('h3', recommended && 'pr-28')}>{clinic.name}</h3>
@@ -51,7 +76,7 @@ export function ClinicCard({ clinic, recommended }: { clinic: Clinic; recommende
             ))}
           </div>
         </div>
-      </Link>
+      </div>
       <div className="flex items-center justify-between mt-4 gap-3">
         <p className="caption text-ink-600 flex items-center gap-1.5 tnum">
           <Clock size={14} strokeWidth={1.75} className="flex-none" />
@@ -59,9 +84,9 @@ export function ClinicCard({ clinic, recommended }: { clinic: Clinic; recommende
         </p>
         <div className="flex items-center gap-3">
           <span className="label tnum">{fmtPrice(clinic.price)}</span>
-          <Link to={`/app/care/${clinic.id}/book`} className="btn btn-compact btn-primary">
+          <button type="button" onClick={() => go(`/app/care/${clinic.id}/book`)} className="btn btn-compact btn-primary">
             Book now
-          </Link>
+          </button>
         </div>
       </div>
     </div>
@@ -357,6 +382,60 @@ export function ReminderModal({
       <button type="button" className="btn btn-primary w-full mt-6" onClick={save}>
         Set reminder
       </button>
+    </Modal>
+  )
+}
+
+export function LoginModal({ open, onClose, next = '/app' }: { open: boolean; onClose: () => void; next?: string }) {
+  const { logInDemo } = useApp()
+  const navigate = useNavigate()
+  const [email, setEmail] = useState('kemi.balogun@example.com')
+  const [password, setPassword] = useState('wellspot')
+  const [show, setShow] = useState(false)
+
+  function submit() {
+    logInDemo()
+    onClose()
+    navigate(next)
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} title="Log in">
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          submit()
+        }}
+      >
+        <Input label="Email" id="li-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+        <div>
+          <label className="label block mb-2" htmlFor="li-password">
+            Password
+          </label>
+          <div className="relative">
+            <input
+              id="li-password"
+              type={show ? 'text' : 'password'}
+              className="input pr-12"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+            />
+            <button
+              type="button"
+              onClick={() => setShow((v) => !v)}
+              aria-label={show ? 'Hide password' : 'Show password'}
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 icon-btn"
+            >
+              {show ? <EyeOff size={18} strokeWidth={1.75} /> : <Eye size={18} strokeWidth={1.75} />}
+            </button>
+          </div>
+        </div>
+        <Button variant="primary" type="submit" full className="mt-1">
+          Log in
+        </Button>
+      </form>
     </Modal>
   )
 }
