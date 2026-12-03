@@ -91,7 +91,6 @@ export function Landing() {
                 Check symptoms
               </Link>
             </div>
-            <Object3D name="stethoscope" size={150} className="self-center" />
           </div>
         </section>
 

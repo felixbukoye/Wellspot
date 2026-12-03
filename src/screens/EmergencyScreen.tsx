@@ -1,8 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
-import { AlertOctagon, Car, Droplets, Phone, Pill, User } from 'lucide-react'
-import { Disclaimer } from '../ui'
-import { ClinicCard } from '../components'
-import { clinicById } from '../data'
+import { AlertOctagon, Car, Droplets, ExternalLink, Phone, Pill, User } from 'lucide-react'
+import { Button, Disclaimer } from '../ui'
+import { EMERGENCY_HOSPITALS } from '../data'
 
 const ROWS = [
   { icon: User, text: 'Stay with the person and keep them calm.' },
@@ -14,7 +13,6 @@ const ROWS = [
 export function EmergencyScreen() {
   const location = useLocation()
   const fromResult = Boolean((location.state as { fromResult?: boolean } | null)?.fromResult)
-  const units = ['lagoon', 'rjolad'].map(clinicById).filter(Boolean)
 
   return (
     <div className="flex flex-col gap-6">
@@ -33,11 +31,6 @@ export function EmergencyScreen() {
           <Phone size={22} strokeWidth={1.75} />
           Call 112
         </a>
-        <div className="mt-4">
-          <Link to="/app/care" state={{ emergency: true }} className="btn btn-on-red">
-            Find emergency clinics
-          </Link>
-        </div>
       </div>
 
       <div className="card p-6">
@@ -55,13 +48,33 @@ export function EmergencyScreen() {
       </div>
 
       <div>
-        <h3 className="h3 mb-3">Nearest emergency units</h3>
-        <div className="grid md:grid-cols-2 gap-3 md:gap-4">
-          {units.map((c) => (
-            <ClinicCard key={c!.id} clinic={c!} />
+        <h3 className="h3 mb-3">Nearby hospitals</h3>
+        <div className="flex flex-col gap-3">
+          {EMERGENCY_HOSPITALS.map((h) => (
+            <div key={h.id} className="card p-5 flex flex-wrap items-center gap-3">
+              <div className="flex-1 min-w-[200px]">
+                <p className="h3">{h.name}</p>
+                <p className="caption text-ink-500 mt-0.5">
+                  {h.area} · {h.distanceMin} min away · 24 hours
+                </p>
+              </div>
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.maps)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-compact btn-secondary"
+              >
+                <ExternalLink size={16} strokeWidth={1.75} />
+                Open in Maps
+              </a>
+            </div>
           ))}
         </div>
       </div>
+
+      <Link to="/app" className="btn btn-ghost self-start">
+        Back to home
+      </Link>
 
       <Disclaimer />
     </div>

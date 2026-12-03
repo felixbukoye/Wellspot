@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import {
   AlarmClock,
   ArrowLeftRight,
@@ -21,7 +22,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useApp } from './store'
-import { Logo, Sheet, Toasts, greeting, todayLong, useMediaQuery } from './ui'
+import { Logo, SidePanel as Sheet, Toasts, SPRING, Input, greeting, todayLong, useMediaQuery } from './ui'
 import { cn } from './lib'
 import type { Notif } from './data'
 
@@ -34,33 +35,134 @@ export function initials(name: string) {
     .join('')
 }
 
+/* TopBar: desktop patient, 72px white bar */
+export function TopBar({ onBell, onAvatar, unread }: { onBell: () => void; onAvatar: () => void; unread: number }) {
+  const { session } = useApp()
+  if (!session) return null
+  return (
+    <header className="hidden md:block sticky top-0 z-30 bg-surface">
+      <div className="mx-auto w-full max-w-[1120px] h-[72px] flex items-center gap-4 px-8">
+        <Link to="/app" aria-label="Wellspot home">
+          <Logo />
+        </Link>
+        <nav className="flex items-center gap-1 ml-4" aria-label="Primary">
+          {PATIENT_LINKS.map((l) => (
+            <NavLink
+              key={l.to}
+              to={l.to}
+              end={l.end}
+              className={({ isActive }) =>
+                cn(
+                  'h-10 px-4 rounded-full label inline-flex items-center transition-colors',
+                  isActive ? 'bg-indigo-100 text-indigo-900' : 'text-ink-600 hover:text-ink-900 hover:bg-indigo-50',
+                )
+              }
+            >
+              {l.label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="flex items-center gap-2 ml-auto">
+          <button type="button" className="icon-btn relative" onClick={onBell} aria-label="Notifications">
+            <Bell size={20} strokeWidth={1.75} />
+            {unread > 0 && <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-indigo-600" />}
+          </button>
+          <AvatarButton name={session.name} onClick={onAvatar} />
+        </div>
+      </div>
+    </header>
+  )
+}
+
+/* FloatingNav: mobile pill dock */
+export function FloatingNav({ items }: { items: { to: string; label: string; icon: LucideIcon; fill?: boolean; end?: boolean }[] }) {
+  return (
+    <nav
+      className="md:hidden fixed bottom-4 left-4 right-4 z-40 h-16 rounded-full bg-white/[0.92] backdrop-blur shadow-e3 flex items-center justify-around px-2"
+      aria-label="Primary"
+    >
+      {items.map((it) => (
+        <NavLink key={it.to} to={it.to} end={it.end} className="relative flex items-center h-11 px-3.5 rounded-full" aria-label={it.label}>
+          {({ isActive }) => (
+            <>
+              {isActive && (
+                <motion.span
+                  layoutId="fnav-pill"
+                  className="absolute inset-0 rounded-full bg-indigo-100"
+                  transition={SPRING}
+                  aria-hidden
+                />
+              )}
+              <span className={cn('relative flex items-center gap-1.5 caption font-medium', isActive ? 'text-indigo-900' : 'text-ink-500')}>
+                <it.icon size={20} strokeWidth={1.75} fill={isActive && it.fill ? 'currentColor' : 'none'} />
+                {isActive && <span>{it.label}</span>}
+              </span>
+            </>
+          )}
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
+
+/* ClinicSidebar: desktop clinic, 240px */
+export function ClinicSidebar({ onAvatar }: { onAvatar: () => void }) {
+  const { session } = useApp()
+  if (!session) return null
+  return (
+    <aside className="hidden md:flex flex-col w-60 bg-surface sticky top-0 h-dvh p-4 flex-none">
+      <Link to="/clinic" className="px-2 mt-1" aria-label="Wellspot clinic home">
+        <Logo />
+      </Link>
+      <nav className="flex flex-col gap-1 mt-8" aria-label="Clinic">
+        {CLINIC_LINKS.map((l) => (
+          <NavLink
+            key={l.to}
+            to={l.to}
+            end={l.end}
+            className={({ isActive }) =>
+              cn(
+                'h-11 px-3 rounded-full label inline-flex items-center gap-3 transition-colors',
+                isActive ? 'bg-indigo-100 text-indigo-900' : 'text-ink-600 hover:text-ink-900 hover:bg-indigo-50',
+              )
+            }
+          >
+            <l.icon size={18} strokeWidth={1.75} />
+            {l.label}
+          </NavLink>
+        ))}
+      </nav>
+      <div className="mt-auto px-1 pb-1">
+        <button
+          type="button"
+          onClick={onAvatar}
+          className="flex items-center gap-3 w-full h-11 rounded-full hover:bg-indigo-50 px-2 transition-colors"
+          aria-label="Account menu"
+        >
+          <span className="w-9 h-9 rounded-full bg-indigo-100 grid place-items-center caption font-semibold text-indigo-900 flex-none">
+            {initials(session.name)}
+          </span>
+          <span className="label truncate">{session.name}</span>
+        </button>
+      </div>
+    </aside>
+  )
+}
+
 function AvatarButton({ name, onClick, light = false }: { name: string; onClick: () => void; light?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label="Account menu"
-      className={cn(
-        'w-11 h-11 rounded-full grid place-items-center label font-semibold flex-none',
-        light ? 'glass text-white' : 'bg-indigo-100 text-indigo-900',
-      )}
+      className={cn('w-11 h-11 rounded-full grid place-items-center label font-semibold flex-none', light ? 'glass text-white' : 'bg-indigo-100 text-indigo-900')}
     >
       {initials(name)}
     </button>
   )
 }
 
-function MenuItem({
-  icon: Icon,
-  label,
-  onClick,
-  danger,
-}: {
-  icon: LucideIcon
-  label: string
-  onClick: () => void
-  danger?: boolean
-}) {
+function MenuItem({ icon: Icon, label, onClick, danger }: { icon: LucideIcon; label: string; onClick: () => void; danger?: boolean }) {
   return (
     <button
       type="button"
@@ -77,6 +179,7 @@ function MenuItem({
   )
 }
 
+/* AvatarMenu: popover on desktop, sheet on mobile */
 function AvatarMenu({ open, onClose, onProfile }: { open: boolean; onClose: () => void; onProfile: () => void }) {
   const { session, signOut, switchSide, pushToast } = useApp()
   const desktop = useMediaQuery('(min-width: 768px)')
@@ -84,9 +187,7 @@ function AvatarMenu({ open, onClose, onProfile }: { open: boolean; onClose: () =
   const content = (
     <>
       <div className="flex items-center gap-3 px-3 py-3">
-        <span className="w-11 h-11 rounded-full bg-indigo-100 grid place-items-center label font-semibold text-indigo-900 flex-none">
-          {initials(session.name)}
-        </span>
+        <span className="w-11 h-11 rounded-full bg-indigo-100 grid place-items-center label font-semibold text-indigo-900 flex-none">{initials(session.name)}</span>
         <div className="min-w-0">
           <p className="label truncate">{session.name}</p>
           <p className="caption text-ink-500 truncate">{session.email}</p>
@@ -129,7 +230,7 @@ function AvatarMenu({ open, onClose, onProfile }: { open: boolean; onClose: () =
     )
   }
   return (
-    <div className="fixed top-[76px] right-8 z-50 w-72 bg-surface rounded-modal shadow-e2 p-2 anim-pop" role="menu" aria-label="Account menu">
+    <div className={cn('fixed z-50 w-72 bg-surface rounded-modal shadow-e2 p-2 anim-pop', session.side === 'patient' ? 'top-[76px] right-8' : 'left-[248px] bottom-16')} role="menu" aria-label="Account menu">
       {content}
     </div>
   )
@@ -137,11 +238,7 @@ function AvatarMenu({ open, onClose, onProfile }: { open: boolean; onClose: () =
 
 function NotificationsBody() {
   const { notifications, markAllRead } = useApp()
-  const icons: Record<Notif['kind'], LucideIcon> = {
-    visit: CalendarDays,
-    result: FileText,
-    reminder: AlarmClock,
-  }
+  const icons: Record<Notif['kind'], LucideIcon> = { visit: CalendarDays, result: FileText, reminder: AlarmClock }
   const allRead = notifications.every((n) => n.read)
   return (
     <div>
@@ -238,24 +335,9 @@ function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => void })
     <>
       <Sheet open={open} onClose={onClose} title="Profile and settings">
         <div className="flex flex-col gap-4">
-          <div>
-            <label className="label block mb-2" htmlFor="pf-name">
-              Name
-            </label>
-            <input id="pf-name" className="input" value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
-          <div>
-            <label className="label block mb-2" htmlFor="pf-email">
-              Email
-            </label>
-            <input id="pf-email" className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          </div>
-          <div>
-            <label className="label block mb-2" htmlFor="pf-phone">
-              Phone
-            </label>
-            <input id="pf-phone" className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-          </div>
+          <Input label="Name" id="pf-name" value={name} onChange={(e) => setName(e.target.value)} />
+          <Input label="Email" id="pf-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Input label="Phone" id="pf-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
           <div className="flex items-center justify-between card p-4">
             <div>
               <p className="label">Data saving</p>
@@ -312,55 +394,20 @@ const PATIENT_LINKS: { to: string; label: string; icon: LucideIcon; end?: boolea
   { to: '/app/appointments', label: 'My appointments', icon: CalendarDays },
 ]
 
-function TopBar({ onBell, onAvatar, unread }: { onBell: () => void; onAvatar: () => void; unread: number }) {
-  const { session } = useApp()
-  if (!session) return null
-  return (
-    <header className="hidden md:block sticky top-0 z-30 bg-surface">
-      <div className="mx-auto w-full max-w-[1120px] h-[72px] flex items-center gap-4 px-8">
-        <Link to="/app" aria-label="Wellspot home">
-          <Logo />
-        </Link>
-        <nav className="flex items-center gap-1 ml-4" aria-label="Primary">
-          {PATIENT_LINKS.map((l) => (
-            <NavLink
-              key={l.to}
-              to={l.to}
-              end={l.end}
-              className={({ isActive }) =>
-                cn(
-                  'h-10 px-4 rounded-full label inline-flex items-center transition-colors',
-                  isActive ? 'bg-indigo-100 text-indigo-900' : 'text-ink-600 hover:text-ink-900 hover:bg-indigo-50',
-                )
-              }
-            >
-              {l.label}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="flex items-center gap-2 ml-auto">
-          <button type="button" className="icon-btn relative" onClick={onBell} aria-label="Notifications">
-            <Bell size={20} strokeWidth={1.75} />
-            {unread > 0 && <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-indigo-600" />}
-          </button>
-          <AvatarButton name={session.name} onClick={onAvatar} />
-        </div>
-      </div>
-    </header>
-  )
-}
+const MOBILE_PATIENT_ITEMS = [
+  { to: '/app', label: 'Home', icon: Home, fill: true, end: true },
+  { to: '/app/check', label: 'Check', icon: Stethoscope },
+  { to: '/app/care', label: 'Care', icon: MapPin, fill: true },
+  { to: '/app/appointments', label: 'Visits', icon: CalendarDays, fill: true },
+]
 
-function MobileHeader({
-  onBell,
-  onAvatar,
-  unread,
-  clinic = false,
-}: {
-  onBell?: () => void
-  onAvatar: () => void
-  unread?: number
-  clinic?: boolean
-}) {
+const CLINIC_LINKS = [
+  { to: '/clinic', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/clinic/schedule', label: 'Schedule', icon: CalendarRange },
+  { to: '/clinic/profile', label: 'Clinic profile', icon: Building2 },
+]
+
+function MobileHeader({ onBell, onAvatar, unread }: { onBell?: () => void; onAvatar: () => void; unread?: number }) {
   const { session } = useApp()
   if (!session) return null
   return (
@@ -368,14 +415,8 @@ function MobileHeader({
       <div className="flex items-center gap-3">
         <AvatarButton name={session.name} onClick={onAvatar} light />
         <div className="flex-1 min-w-0">
-          {clinic ? (
-            <p className="h3 text-white truncate">Wellspot Clinic Ikoyi</p>
-          ) : (
-            <>
-              <p className="caption text-white">{greeting()},</p>
-              <p className="h3 text-white truncate">{session.name.split(' ')[0]}</p>
-            </>
-          )}
+          <p className="caption text-white">{greeting()},</p>
+          <p className="h3 text-white truncate">{session.name.split(' ')[0]}</p>
         </div>
         {onBell && (
           <button
@@ -389,59 +430,10 @@ function MobileHeader({
           </button>
         )}
       </div>
-      {!clinic && <p className="caption text-white mt-4">{todayLong()}</p>}
+      <p className="caption text-white mt-4">{todayLong()}</p>
     </div>
   )
 }
-
-function FloatingNav({ items }: { items: { to: string; label: string; icon: LucideIcon; fill?: boolean; end?: boolean }[] }) {
-  return (
-    <nav
-      className="md:hidden fixed bottom-4 left-4 right-4 z-40 h-16 rounded-full bg-white/[0.92] backdrop-blur shadow-e3 flex items-center justify-around px-2"
-      aria-label="Primary"
-    >
-      {items.map((it) => (
-        <NavLink
-          key={it.to}
-          to={it.to}
-          end={it.end}
-          className={({ isActive }) =>
-            cn(
-              'flex items-center gap-1.5 h-11 px-3.5 rounded-full caption font-medium transition-colors',
-              isActive ? 'bg-indigo-100 text-indigo-900' : 'text-ink-500',
-            )
-          }
-        >
-          {({ isActive }) => (
-            <>
-              <it.icon size={20} strokeWidth={1.75} fill={isActive && it.fill ? 'currentColor' : 'none'} />
-              {isActive && <span>{it.label}</span>}
-            </>
-          )}
-        </NavLink>
-      ))}
-    </nav>
-  )
-}
-
-const MOBILE_PATIENT_ITEMS = [
-  { to: '/app', label: 'Home', icon: Home, fill: true, end: true },
-  { to: '/app/check', label: 'Check', icon: Stethoscope },
-  { to: '/app/care', label: 'Care', icon: MapPin, fill: true },
-  { to: '/app/appointments', label: 'Visits', icon: CalendarDays, fill: true },
-]
-
-const MOBILE_CLINIC_ITEMS = [
-  { to: '/clinic', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/clinic/schedule', label: 'Schedule', icon: CalendarRange },
-  { to: '/clinic/profile', label: 'Profile', icon: Building2 },
-]
-
-const CLINIC_LINKS = [
-  { to: '/clinic', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/clinic/schedule', label: 'Schedule', icon: CalendarRange },
-  { to: '/clinic/profile', label: 'Clinic profile', icon: Building2 },
-]
 
 export function PatientShell() {
   const { session, booted, notifications, consent } = useApp()
@@ -481,57 +473,40 @@ export function PatientShell() {
 }
 
 export function ClinicShell() {
-  const { session, booted } = useApp()
+  const { session, booted, switchSide } = useApp()
   const [avatarOpen, setAvatarOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
+  const desktop = useMediaQuery('(min-width: 768px)')
+
   if (!booted) return <div className="min-h-dvh bg-canvas" />
   if (!session) return <Navigate to="/" replace />
   if (session.side !== 'clinic') return <Navigate to="/app" replace />
-  return (
-    <div className="min-h-dvh bg-canvas md:flex">
-      <aside className="hidden md:flex flex-col w-60 bg-surface sticky top-0 h-dvh p-4 flex-none">
-        <Link to="/clinic" className="px-2 mt-1" aria-label="Wellspot clinic home">
-          <Logo />
-        </Link>
-        <nav className="flex flex-col gap-1 mt-8" aria-label="Clinic">
-          {CLINIC_LINKS.map((l) => (
-            <NavLink
-              key={l.to}
-              to={l.to}
-              end={l.end}
-              className={({ isActive }) =>
-                cn(
-                  'h-11 px-3 rounded-full label inline-flex items-center gap-3 transition-colors',
-                  isActive ? 'bg-indigo-100 text-indigo-900' : 'text-ink-600 hover:text-ink-900 hover:bg-indigo-50',
-                )
-              }
-            >
-              <l.icon size={18} strokeWidth={1.75} />
-              {l.label}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="mt-auto px-1 pb-1">
-          <button
-            type="button"
-            onClick={() => setAvatarOpen(true)}
-            className="flex items-center gap-3 w-full h-11 rounded-full hover:bg-indigo-50 px-2 transition-colors"
-            aria-label="Account menu"
-          >
-            <span className="w-9 h-9 rounded-full bg-indigo-100 grid place-items-center caption font-semibold text-indigo-900 flex-none">
-              {initials(session.name)}
-            </span>
-            <span className="label truncate">{session.name}</span>
+
+  if (!desktop) {
+    return (
+      <div className="min-h-dvh bg-canvas grid place-items-center px-4">
+        <div className="card p-8 max-w-[380px] w-full text-center">
+          <span className="w-14 h-14 rounded-card bg-indigo-100 grid place-items-center text-indigo-400 mx-auto" aria-hidden>
+            <Building2 size={28} strokeWidth={1.75} />
+          </span>
+          <h1 className="h2 mt-4">Clinic view needs a wider screen.</h1>
+          <p className="body text-ink-600 mt-2">Open Wellspot on a laptop, or use the patient view on this device.</p>
+          <button type="button" className="btn btn-primary w-full mt-6" onClick={switchSide}>
+            Switch to patient view
           </button>
         </div>
-      </aside>
-      <MobileHeader onAvatar={() => setAvatarOpen(true)} clinic />
-      <main className="flex-1 relative z-10 -mt-10 md:mt-0 rounded-t-[32px] md:rounded-none bg-surface md:bg-canvas px-4 md:px-8 pt-5 md:pt-8 pb-32 md:pb-16 min-h-[60dvh]">
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-dvh bg-canvas md:flex">
+      <ClinicSidebar onAvatar={() => setAvatarOpen(true)} />
+      <main className="flex-1 bg-canvas px-8 pt-8 pb-16 min-h-dvh">
         <div className="mx-auto w-full max-w-[1120px]">
           <Outlet />
         </div>
       </main>
-      <FloatingNav items={MOBILE_CLINIC_ITEMS} />
       <AvatarMenu open={avatarOpen} onClose={() => setAvatarOpen(false)} onProfile={() => setProfileOpen(true)} />
       <ProfileSheet open={profileOpen} onClose={() => setProfileOpen(false)} />
       <Toasts />

@@ -1,30 +1,34 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useState, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { AnimatePresence, motion } from 'framer-motion'
 import {
+  AlertCircle,
   AlertOctagon,
   AlertTriangle,
-  Building2,
-  CalendarDays,
   Check,
+  Clipboard,
   Clock,
   Cross,
   Droplets,
   Heart,
   Hospital,
   Leaf,
-  Pill,
+  Search,
+  Sparkles,
   Stethoscope,
   Thermometer,
-  ShieldCheck,
   UserX,
   X,
   DoorOpen,
-  Sparkles,
+  CalendarDays,
+  ShieldCheck,
   type LucideIcon,
 } from 'lucide-react'
 import type { ApptStatus, Level } from './data'
-import { cn, isoDate } from './lib'
+import { cn } from './lib'
 import { useApp } from './store'
+
+export const SPRING = { type: 'spring', stiffness: 300, damping: 30 } as const
 
 export const LEVELS: Record<Level, { label: string; icon: LucideIcon; solid: string; tint: string; ink: string }> = {
   emergency: { label: 'Emergency', icon: AlertOctagon, solid: '#D92D20', tint: '#FEF3F2', ink: '#B42318' },
@@ -41,6 +45,111 @@ const STATUS: Record<ApptStatus, { label: string; icon: LucideIcon; cls: string 
   cancelled: { label: 'Cancelled', icon: X, cls: 'bg-[#ECEBF2] text-ink-600' },
 }
 
+/* Buttons */
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'primary' | 'secondary' | 'ghost' | 'destructive' | 'emergency'
+  size?: 'md' | 'compact'
+  full?: boolean
+}
+
+export function Button({ variant = 'primary', size = 'md', full, className, children, ...rest }: ButtonProps) {
+  const variantCls =
+    variant === 'primary'
+      ? 'btn-primary'
+      : variant === 'secondary'
+        ? 'btn-secondary'
+        : variant === 'ghost'
+          ? 'btn-ghost'
+          : variant === 'destructive'
+            ? 'btn-destructive'
+            : ''
+  const base = variant === 'emergency' ? 'btn-emergency' : cn('btn', size === 'compact' && 'btn-compact', variantCls)
+  return (
+    <button type="button" className={cn(base, full && 'w-full', className)} {...rest}>
+      {children}
+    </button>
+  )
+}
+
+/* Inputs */
+
+export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
+  label?: string
+  error?: string
+}
+
+export function Input({ label, error, id, className, ...rest }: InputProps) {
+  return (
+    <div className="w-full">
+      {label && (
+        <label className="label block mb-2" htmlFor={id}>
+          {label}
+        </label>
+      )}
+      <input id={id} className={cn('input', error && 'input-error', className)} {...rest} />
+      {error && (
+        <p className="caption text-danger-ink flex items-center gap-1.5 mt-2">
+          <AlertCircle size={14} strokeWidth={1.75} />
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
+export function SearchPill({
+  value,
+  onChange,
+  placeholder,
+  label,
+}: {
+  value: string
+  onChange: (v: string) => void
+  placeholder: string
+  label: string
+}) {
+  return (
+    <div className="search-pill">
+      <Search size={18} strokeWidth={1.75} className="text-ink-500 flex-none" />
+      <input aria-label={label} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+    </div>
+  )
+}
+
+/* Chips */
+
+export function SymptomChip({ label, selected, onClick }: { label: string; selected?: boolean; onClick?: () => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={selected} className={cn('chip', selected && 'chip-selected')}>
+      {selected && <Check size={16} strokeWidth={2} className="flex-none" />}
+      {label}
+    </button>
+  )
+}
+
+export function Chip({ selected, onClick, children, small }: { selected?: boolean; onClick?: () => void; children: ReactNode; small?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={selected} className={cn('chip', small && 'chip-sm', selected && 'chip-selected')}>
+      {selected && <Check size={small ? 14 : 16} strokeWidth={2} className="flex-none" />}
+      {children}
+    </button>
+  )
+}
+
+/* Badges */
+
+export function UrgencyBadge({ level }: { level: Level }) {
+  const l = LEVELS[level]
+  const Icon = l.icon
+  return (
+    <span className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full caption font-medium" style={{ background: l.tint, color: l.ink }}>
+      <Icon size={14} strokeWidth={1.75} style={{ color: l.solid }} />
+      {l.label}
+    </span>
+  )
+}
+
 export function StatusBadge({ status }: { status: ApptStatus }) {
   const s = STATUS[status]
   const Icon = s.icon
@@ -52,52 +161,25 @@ export function StatusBadge({ status }: { status: ApptStatus }) {
   )
 }
 
-export function UrgencyBadge({ level }: { level: Level }) {
-  const l = LEVELS[level]
-  const Icon = l.icon
-  return (
-    <span
-      className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full caption font-medium"
-      style={{ background: l.tint, color: l.ink }}
-    >
-      <Icon size={14} strokeWidth={1.75} style={{ color: l.solid }} />
-      {l.label}
-    </span>
-  )
-}
-
 export function LevelIconCircle({ level, size = 44 }: { level: Level; size?: number }) {
   const l = LEVELS[level]
   const Icon = l.icon
   return (
-    <span
-      className="inline-flex items-center justify-center rounded-full text-white flex-none"
-      style={{ width: size, height: size, background: l.solid }}
-    >
+    <span className="inline-flex items-center justify-center rounded-full text-white flex-none" style={{ width: size, height: size, background: l.solid }}>
       <Icon size={size * 0.5} strokeWidth={1.75} />
     </span>
   )
 }
 
-const OBJECT_ICONS: Record<string, LucideIcon> = {
-  cross: Cross,
-  stethoscope: Stethoscope,
-  calendar: CalendarDays,
-  heart: Heart,
-  clinic: Hospital,
-  shield: ShieldCheck,
-}
+/* Brand, banner, disclaimer */
 
 export function Object3D({ name, size = 160, className }: { name: string; size?: number; className?: string }) {
   const [failed, setFailed] = useState(false)
+  const icons: Record<string, LucideIcon> = { cross: Cross, stethoscope: Stethoscope, calendar: CalendarDays, heart: Heart, clinic: Hospital, shield: ShieldCheck }
   if (failed) {
-    const Icon = OBJECT_ICONS[name] ?? Heart
+    const Icon = icons[name] ?? Heart
     return (
-      <div
-        aria-hidden
-        className={cn('rounded-card bg-indigo-100 flex items-center justify-center', className)}
-        style={{ width: size, height: size }}
-      >
+      <div aria-hidden className={cn('rounded-card bg-indigo-100 flex items-center justify-center', className)} style={{ width: size, height: size }}>
         <Icon size={Math.round(size * 0.44)} strokeWidth={1.75} className="text-indigo-400" />
       </div>
     )
@@ -107,8 +189,6 @@ export function Object3D({ name, size = 160, className }: { name: string; size?:
       src={`/objects/${name}.webp`}
       alt=""
       aria-hidden
-      width={size}
-      height={size}
       onError={() => setFailed(true)}
       className={cn('select-none pointer-events-none', className)}
       style={{ width: size, height: size }}
@@ -129,11 +209,7 @@ export function Logo({ light = false }: { light?: boolean }) {
 
 export function EmergencyBanner() {
   return (
-    <a
-      href="tel:112"
-      className="flex items-center gap-2 h-11 rounded-full bg-danger-tint text-danger-ink px-4 caption font-medium"
-      aria-label="Emergency? Call 112"
-    >
+    <a href="tel:112" className="flex items-center gap-2 h-11 rounded-full bg-danger-tint text-danger-ink px-4 caption font-medium" aria-label="Emergency? Call 112">
       <AlertOctagon size={16} strokeWidth={1.75} className="text-danger flex-none" />
       Emergency? Call 112.
     </a>
@@ -143,6 +219,8 @@ export function EmergencyBanner() {
 export function Disclaimer({ className }: { className?: string }) {
   return <p className={cn('caption text-ink-500', className)}>Sola guides you to care. It does not diagnose.</p>
 }
+
+/* Stepper, slider, switch */
 
 export function Stepper({ step, total, caption }: { step: number; total: number; caption: string }) {
   return (
@@ -155,39 +233,12 @@ export function Stepper({ step, total, caption }: { step: number; total: number;
   )
 }
 
-export function Chip({ selected, onClick, children, small }: { selected?: boolean; onClick?: () => void; children: ReactNode; small?: boolean }) {
-  return (
-    <button type="button" onClick={onClick} aria-pressed={selected} className={cn('chip', small && 'chip-sm', selected && 'chip-selected')}>
-      {selected && <Check size={small ? 14 : 16} strokeWidth={2} className="flex-none" />}
-      {children}
-    </button>
-  )
-}
-
-export function Switch({ on, onChange, label }: { on: boolean; onChange: () => void; label: string }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      onClick={onChange}
-      className={cn('switch', on ? 'switch-on' : 'switch-off')}
-    >
-      <span className="switch-thumb" style={{ left: on ? 22 : 2 }} />
-    </button>
-  )
-}
-
 export function SeveritySlider({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   const pct = ((value - 1) / 9) * 100
   return (
     <div className="w-full">
       <div className="relative h-9">
-        <span
-          className="absolute top-0 bg-indigo-600 text-white caption font-medium px-2.5 py-1 rounded-full tnum"
-          style={{ left: `clamp(0px, calc(${pct}% - 22px), calc(100% - 44px))` }}
-        >
+        <span className="absolute top-0 bg-indigo-600 text-white caption font-medium px-2.5 py-1 rounded-full tnum" style={{ left: `clamp(0px, calc(${pct}% - 22px), calc(100% - 44px))` }}>
           {value}
         </span>
       </div>
@@ -210,6 +261,36 @@ export function SeveritySlider({ value, onChange }: { value: number; onChange: (
   )
 }
 
+export function Switch({ on, onChange, label }: { on: boolean; onChange: () => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onChange} className={cn('switch', on ? 'switch-on' : 'switch-off')}>
+      <span className="switch-thumb" style={{ left: on ? 22 : 2 }} />
+    </button>
+  )
+}
+
+/* Chat */
+
+export function SolaAvatar({ size = 32 }: { size?: number }) {
+  return (
+    <span className="rounded-full bg-indigo-600 grid place-items-center text-white flex-none" style={{ width: size, height: size }} aria-hidden>
+      <Sparkles size={size * 0.5} strokeWidth={1.75} />
+    </span>
+  )
+}
+
+export function ChatBubble({ role, children, maxWidth = 'max-w-[85%] md:max-w-[560px]' }: { role: 'sola' | 'user'; children: ReactNode; maxWidth?: string }) {
+  if (role === 'user') {
+    return <div className={cn('self-end bg-indigo-600 text-white body px-4 py-3 rounded-[20px] rounded-br-md', maxWidth)}>{children}</div>
+  }
+  return (
+    <div className="flex gap-2.5 items-start self-start">
+      <SolaAvatar />
+      <div className={cn('bg-surface-soft body px-4 py-3 rounded-[20px] rounded-bl-md', maxWidth)}>{children}</div>
+    </div>
+  )
+}
+
 export function Thinking() {
   return (
     <div className="flex items-center gap-1.5 py-3 px-4" aria-label="Sola is thinking">
@@ -220,26 +301,16 @@ export function Thinking() {
   )
 }
 
-export function SolaAvatar({ size = 32 }: { size?: number }) {
-  return (
-    <span
-      className="rounded-full bg-indigo-600 grid place-items-center text-white flex-none"
-      style={{ width: size, height: size }}
-      aria-hidden
-    >
-      <Sparkles size={size * 0.5} strokeWidth={1.75} />
-    </span>
-  )
-}
-
 export function CareRow({ icon, label }: { icon: string; label: string }) {
   const icons: Record<string, LucideIcon> = {
     calendar: CalendarDays,
     clock: Clock,
-    pill: Pill,
+    pill: CalendarDays,
     thermometer: Thermometer,
     droplet: Droplets,
     leaf: Leaf,
+    stethoscope: Stethoscope,
+    clipboard: Clipboard,
   }
   const Icon = icons[icon] ?? CalendarDays
   return (
@@ -251,6 +322,8 @@ export function CareRow({ icon, label }: { icon: string; label: string }) {
     </div>
   )
 }
+
+/* Overlays */
 
 function useEscClose(open: boolean, onClose: () => void) {
   useEffect(() => {
@@ -269,76 +342,116 @@ function useEscClose(open: boolean, onClose: () => void) {
 
 export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   useEscClose(open, onClose)
-  if (!open) return null
   return createPortal(
-    <>
-      <div className="fixed inset-0 z-40 bg-[rgba(20,18,31,0.48)] anim-fade" onClick={onClose} />
-      <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4 pointer-events-none">
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={title}
-          className="pointer-events-auto w-full md:max-w-[480px] bg-surface rounded-t-modal md:rounded-modal p-6 max-h-[88dvh] overflow-y-auto anim-sheet"
-        >
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="h3">{title}</h3>
-            <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
-              <X size={20} strokeWidth={1.75} />
-            </button>
+    <AnimatePresence>
+      {open && (
+        <>
+          <motion.div
+            key="scrim"
+            className="fixed inset-0 z-40 bg-[rgba(20,18,31,0.48)]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={onClose}
+          />
+          <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4 pointer-events-none">
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label={title}
+              className="pointer-events-auto w-full md:max-w-[480px] bg-surface rounded-t-[28px] md:rounded-[28px] p-6 max-h-[88dvh] overflow-y-auto"
+              initial={{ y: 48, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 48, opacity: 0 }}
+              transition={SPRING}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="h3">{title}</h3>
+                <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+                  <X size={20} strokeWidth={1.75} />
+                </button>
+              </div>
+              {children}
+            </motion.div>
           </div>
-          {children}
-        </div>
-      </div>
-    </>,
+        </>
+      )}
+    </AnimatePresence>,
     document.body,
   )
 }
 
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+export function SidePanel({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   useEscClose(open, onClose)
-  if (!open) return null
+  const desktop = useMediaQuery('(min-width: 768px)')
   return createPortal(
-    <>
-      <div className="fixed inset-0 z-40 bg-[rgba(20,18,31,0.48)] anim-fade" onClick={onClose} />
-      <div className="fixed inset-0 z-50 flex justify-end pointer-events-none">
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={title}
-          className="pointer-events-auto bg-surface w-full h-[90dvh] rounded-t-[32px] md:w-[440px] md:h-dvh md:rounded-l-[32px] md:rounded-tr-none overflow-y-auto"
-        >
-          <div className="sticky top-0 bg-surface/95 backdrop-blur z-10">
-            <div className="pt-2 md:hidden">
-              <div className="w-12 h-1 rounded-full bg-line mx-auto" />
+    <AnimatePresence>
+      {open && (
+        <>
+          <motion.div
+            key="scrim"
+            className="fixed inset-0 z-40 bg-[rgba(20,18,31,0.48)]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={onClose}
+          />
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
+            className="fixed z-50 bg-surface bottom-0 right-0 left-0 h-[90dvh] rounded-t-[32px] md:left-auto md:top-0 md:h-dvh md:w-[440px] md:rounded-tr-none md:rounded-tl-[32px] md:rounded-bl-[32px] overflow-y-auto"
+            initial={desktop ? { x: 480 } : { y: '100%' }}
+            animate={desktop ? { x: 0 } : { y: 0 }}
+            exit={desktop ? { x: 480 } : { y: '100%' }}
+            transition={SPRING}
+          >
+            <div className="sticky top-0 bg-surface/95 backdrop-blur z-10">
+              <div className="pt-2 md:hidden">
+                <div className="w-12 h-1 rounded-full bg-line mx-auto" />
+              </div>
+              <div className="flex items-center justify-between px-5 py-3">
+                <h3 className="h3">{title}</h3>
+                <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+                  <X size={20} strokeWidth={1.75} />
+                </button>
+              </div>
             </div>
-            <div className="flex items-center justify-between px-5 py-3">
-              <h3 className="h3">{title}</h3>
-              <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
-                <X size={20} strokeWidth={1.75} />
-              </button>
-            </div>
-          </div>
-          <div className="px-5 pb-8">{children}</div>
-        </div>
-      </div>
-    </>,
+            <div className="px-5 pb-8">{children}</div>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>,
     document.body,
   )
 }
 
 export function Toasts() {
   const { toasts } = useApp()
-  if (!toasts.length) return null
-  return (
+  return createPortal(
     <div className="fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-8 z-[70] flex flex-col items-center gap-2" role="status" aria-live="polite">
-      {toasts.map((t) => (
-        <div key={t.id} className="anim-sheet bg-ink-900 text-white body px-5 py-3 rounded-full shadow-e2 max-w-[90vw]">
-          {t.text}
-        </div>
-      ))}
-    </div>
+      <AnimatePresence>
+        {toasts.map((t) => (
+          <motion.div
+            key={t.id}
+            className="bg-ink-900 text-white body px-5 py-3 rounded-full shadow-e2 max-w-[90vw]"
+            initial={{ y: 16, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 8, opacity: 0 }}
+            transition={{ duration: 0.18 }}
+          >
+            {t.text}
+          </motion.div>
+        ))}
+      </AnimatePresence>
+    </div>,
+    document.body,
   )
 }
+
+/* Loading and empty states */
 
 export function Skeleton({ className }: { className?: string }) {
   return <div className={cn('skeleton rounded-2xl', className)} />
@@ -366,17 +479,7 @@ export function ClinicCardSkeleton() {
   )
 }
 
-export function EmptyState({
-  object,
-  title,
-  body,
-  action,
-}: {
-  object: string
-  title: string
-  body: string
-  action?: ReactNode
-}) {
+export function EmptyState({ object, title, body, action }: { object: string; title: string; body: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center text-center py-10 px-4">
       <Object3D name={object} size={140} />
@@ -386,6 +489,8 @@ export function EmptyState({
     </div>
   )
 }
+
+/* Helpers */
 
 export function useMediaQuery(query: string) {
   const [match, setMatch] = useState(() => window.matchMedia(query).matches)
@@ -410,8 +515,4 @@ export function todayLong() {
   const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
   const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
   return `${WD[d.getDay()]}, ${d.getDate()} ${MON[d.getMonth()]}`
-}
-
-export function isPast(iso: string) {
-  return iso < isoDate(new Date())
 }

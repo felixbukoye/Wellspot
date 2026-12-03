@@ -8,9 +8,9 @@ import { cn } from '../lib'
 export function SignUp() {
   const { session, signUp } = useApp()
   const navigate = useNavigate()
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [phone, setPhone] = useState('')
+  const [name, setName] = useState('Kemi Balogun')
+  const [email, setEmail] = useState('kemi.balogun@example.com')
+  const [phone, setPhone] = useState('0801 234 5678')
   const [errors, setErrors] = useState<{ name?: string; email?: string; phone?: string }>({})
 
   if (session) return <Navigate to="/app" replace />
@@ -124,6 +124,9 @@ export function SignUp() {
             </div>
             <button type="submit" className="btn btn-primary w-full mt-2">
               Create account
+            </button>
+            <button type="button" className="btn btn-ghost w-full" onClick={() => navigate('/')}>
+              Back
             </button>
           </form>
         </div>

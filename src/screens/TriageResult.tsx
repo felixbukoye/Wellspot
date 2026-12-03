@@ -1,67 +1,53 @@
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useApp } from '../store'
-import { CareRow, Disclaimer, LevelIconCircle, LEVELS } from '../ui'
+import { Button, Disclaimer } from '../ui'
+import { ClinicCard, TriageResultCard } from '../components'
 import { clinicById } from '../data'
-import { ClinicCard } from '../components'
 
 export function TriageResult() {
-  const { triage, setRecommendIds } = useApp()
+  const { triage, bookKemiSlot } = useApp()
   const navigate = useNavigate()
   if (!triage) return <Navigate to="/app/check" replace />
-  if (triage.level === 'emergency') return <Navigate to="/app/emergency" replace />
-  const l = LEVELS[triage.level]
+  if (triage.level === 'emergency') return <Navigate to="/app/emergency" replace state={{ fromResult: true }} />
   const recommended = triage.recommended.map(clinicById).filter(Boolean)
+  const isUrgent = triage.level === 'urgent'
+
+  function bookToday() {
+    const id = bookKemiSlot({
+      level: 'urgent',
+      complaint: triage!.complaint,
+      answers: triage!.answers,
+      care: triage!.care,
+      approvedAt: Date.now(),
+    })
+    navigate(`/app/booked/${id}`)
+  }
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="rounded-card p-6 md:p-8" style={{ background: l.tint }}>
-        <div className="flex items-center gap-3">
-          <LevelIconCircle level={triage.level} />
-          <span className="label font-semibold" style={{ color: l.ink }}>
-            {l.label}
-          </span>
-        </div>
-        <h1 className="h1 mt-4">{triage.headline}</h1>
-        <p className="body text-ink-600 mt-1">{triage.reason}</p>
-        <div className="h-px bg-line my-5" />
-        <p className="label text-ink-600">Your answers</p>
-        <div className="flex flex-wrap gap-2 mt-3">
-          {triage.answers.map((a, i) => (
-            <span key={`${a}-${i}`} className="chip chip-sm bg-surface text-ink-600">
-              {a}
-            </span>
-          ))}
-        </div>
-        <div className="h-px bg-line my-5" />
-        <p className="label text-ink-600">What to do</p>
-        <div className="flex flex-col gap-3 mt-3">
-          {triage.care.map((c) => (
-            <CareRow key={c.label} icon={c.icon} label={c.label} />
-          ))}
-        </div>
-      </div>
+      <TriageResultCard level={triage.level} headline={triage.headline} reason={triage.reason} answers={triage.answers} care={triage.care} />
+
+      <p className="body">Recommended care: {triage.recommendedCare}</p>
 
       <div className="flex flex-wrap gap-3">
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => {
-            setRecommendIds(triage.recommended)
-            navigate('/app/care')
-          }}
-        >
+        {isUrgent && (
+          <Button variant="primary" onClick={bookToday}>
+            Book today 4:30 pm
+          </Button>
+        )}
+        <Button variant={isUrgent ? 'secondary' : 'primary'} onClick={() => navigate('/app/care')}>
           Find care near you
-        </button>
-        <button type="button" className="btn btn-ghost" onClick={() => navigate('/app')}>
+        </Button>
+        <Button variant="ghost" onClick={() => navigate('/app')}>
           Back to home
-        </button>
+        </Button>
       </div>
 
       <div>
         <h3 className="h3 mb-3">Sola suggests</h3>
         <div className="grid md:grid-cols-2 gap-3 md:gap-4">
           {recommended.map((c) => (
-            <ClinicCard key={c!.id} clinic={c!} recommended />
+            <ClinicCard key={c!.id} clinic={c!} recommended={isUrgent} />
           ))}
         </div>
       </div>

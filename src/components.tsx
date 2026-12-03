@@ -1,9 +1,29 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { AlarmClock, Building2, Clock, MapPin, Sparkles } from 'lucide-react'
-import { clinicById, type Clinic } from './data'
+import { AlarmClock, Clock, MapPin, Sparkles } from 'lucide-react'
+import { clinicById, type Clinic, type TriageLevel } from './data'
 import { addDays, cn, fmtDate, fmtDayNum, fmtMonth, fmtPrice, fmtTime12, fmtWeekday, isoDate, nextFreeSlot, SLOT_TIMES, slotPast, slotTaken } from './lib'
 import { useApp } from './store'
+import { CareRow, LevelIconCircle, LEVELS, Modal } from './ui'
+
+export function ClinicLogo({ id, size = 56 }: { id: string; size?: number }) {
+  const clinic = clinicById(id)
+  return (
+    <span
+      aria-hidden
+      className="rounded-input bg-indigo-50 grid place-items-center text-indigo-700 flex-none font-semibold"
+      style={{ width: size, height: size, fontSize: size * 0.26 }}
+    >
+      {clinic
+        ? clinic.name
+            .split(' ')
+            .slice(0, 2)
+            .map((w) => w[0])
+            .join('')
+        : ''}
+    </span>
+  )
+}
 
 export function ClinicCard({ clinic, recommended }: { clinic: Clinic; recommended?: boolean }) {
   const slot = useMemo(() => nextFreeSlot(clinic.id), [clinic.id])
@@ -16,13 +36,7 @@ export function ClinicCard({ clinic, recommended }: { clinic: Clinic; recommende
         </span>
       )}
       <Link to={`/app/care/${clinic.id}`} className="flex gap-4">
-        <span className="w-[72px] h-[72px] rounded-input bg-indigo-50 grid place-items-center text-indigo-700 h3 flex-none" aria-hidden>
-          {clinic.name
-            .split(' ')
-            .slice(0, 2)
-            .map((w) => w[0])
-            .join('')}
-        </span>
+        <ClinicLogo id={clinic.id} size={72} />
         <div className="min-w-0">
           <h3 className={cn('h3', recommended && 'pr-28')}>{clinic.name}</h3>
           <p className="caption text-ink-500 mt-1 flex items-center gap-1">
@@ -56,15 +70,11 @@ export function ClinicCard({ clinic, recommended }: { clinic: Clinic; recommende
 
 function labelFor(s: Clinic['specialties'][number]) {
   const map: Record<string, string> = {
-    general: 'General care',
+    general: 'GP',
     paediatrics: 'Paediatrics',
-    womens: "Women's health",
-    emergency: 'Emergency care',
-    dental: 'Dental care',
-    eye: 'Eye care',
-    maternity: 'Maternity',
-    imaging: 'Imaging',
-    lab: 'Lab tests',
+    dermatology: 'Dermatology',
+    ent: 'ENT',
+    internal: 'Internal medicine',
   }
   return map[s] ?? s
 }
@@ -108,10 +118,14 @@ export function SlotGrid({
   value: string
   onChange: (t: string) => void
 }) {
+  const { appointments } = useApp()
+  const booked = appointments
+    .filter((a) => (a.status === 'booked' || a.status === 'checked_in') && a.clinicId === clinicId && a.date === date)
+    .map((a) => a.time)
   return (
     <div className="grid grid-cols-3 md:grid-cols-5 gap-2" role="group" aria-label="Pick a time">
       {SLOT_TIMES.map((t) => {
-        const taken = slotTaken(clinicId, date, t) || slotPast(date, t)
+        const taken = slotTaken(clinicId, date, t) || slotPast(date, t) || booked.includes(t)
         const sel = value === t
         return (
           <button
@@ -120,18 +134,145 @@ export function SlotGrid({
             disabled={taken}
             onClick={() => onChange(t)}
             aria-label={taken ? `${t}, taken` : t}
-            title={taken ? 'Taken' : undefined}
             className={cn(
-              'h-11 rounded-full caption tnum flex items-center justify-center transition-colors',
+              'min-h-11 rounded-full caption tnum flex flex-col items-center justify-center py-1 px-2 transition-colors',
               sel ? 'bg-indigo-600 text-white label' : '',
-              !sel && taken && 'bg-surface-soft text-ink-500 line-through cursor-not-allowed',
+              !sel && taken && 'bg-surface-soft text-ink-500 cursor-not-allowed',
               !sel && !taken && 'bg-surface-soft text-ink-600 hover:bg-indigo-50',
             )}
           >
-            {t}
+            <span className={cn(taken && 'line-through')}>{t}</span>
+            {taken && (
+              <span className="caption" style={{ fontSize: 10 }}>
+                Taken
+              </span>
+            )}
           </button>
         )
       })}
+    </div>
+  )
+}
+
+export function DataTable({
+  headers,
+  gridCols,
+  rows,
+  onRowClick,
+}: {
+  headers: string[]
+  gridCols: string
+  rows: { id: string; cells: ReactNode[] }[]
+  onRowClick?: (id: string) => void
+}) {
+  return (
+    <div>
+      <div className="grid gap-3 py-2 caption text-ink-500 border-b border-line" style={{ gridTemplateColumns: gridCols }}>
+        {headers.map((h) => (
+          <span key={h}>{h}</span>
+        ))}
+      </div>
+      {rows.map((r) => (
+        <div
+          key={r.id}
+          className={cn('row-hover grid gap-3 py-3 border-b border-line last:border-b-0 items-center md:h-14', onRowClick && 'cursor-pointer')}
+          style={{ gridTemplateColumns: gridCols }}
+          onClick={onRowClick ? () => onRowClick(r.id) : undefined}
+          role={onRowClick ? 'button' : undefined}
+          tabIndex={onRowClick ? 0 : undefined}
+          onKeyDown={
+            onRowClick
+              ? (e) => {
+                  if (e.key === 'Enter' || e.key === ' ') onRowClick(r.id)
+                }
+              : undefined
+          }
+        >
+          {r.cells.map((c, i) => (
+            <div key={i} className="min-w-0">
+              {c}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function TriageResultCard({
+  level,
+  headline,
+  reason,
+  answers,
+  care,
+}: {
+  level: TriageLevel
+  headline: string
+  reason: string
+  answers: string[]
+  care: { icon: string; label: string }[]
+}) {
+  if (level === 'unsure') {
+    return (
+      <div className="card p-6 md:p-8">
+        <div className="flex items-center gap-3">
+          <span className="w-11 h-11 rounded-full bg-indigo-100 grid place-items-center text-indigo-600 flex-none">
+            <Sparkles size={20} strokeWidth={1.75} />
+          </span>
+          <span className="label font-semibold text-indigo-900">Not sure</span>
+        </div>
+        <h1 className="h1 mt-4">{headline}</h1>
+        <p className="body text-ink-600 mt-1">{reason}</p>
+        {answers.length > 0 && (
+          <>
+            <div className="h-px bg-line my-5" />
+            <p className="label text-ink-600">Your answers</p>
+            <div className="flex flex-wrap gap-2 mt-3">
+              {answers.map((a, i) => (
+                <span key={`${a}-${i}`} className="chip chip-sm bg-surface text-ink-600">
+                  {a}
+                </span>
+              ))}
+            </div>
+          </>
+        )}
+        <div className="h-px bg-line my-5" />
+        <p className="label text-ink-600">What to do</p>
+        <div className="flex flex-col gap-3 mt-3">
+          {care.map((c) => (
+            <CareRow key={c.label} icon={c.icon} label={c.label} />
+          ))}
+        </div>
+      </div>
+    )
+  }
+  const l = LEVELS[level]
+  return (
+    <div className="rounded-card p-6 md:p-8" style={{ background: l.tint }}>
+      <div className="flex items-center gap-3">
+        <LevelIconCircle level={level} />
+        <span className="label font-semibold" style={{ color: l.ink }}>
+          {l.label}
+        </span>
+      </div>
+      <h1 className="h1 mt-4">{headline}</h1>
+      <p className="body text-ink-600 mt-1">{reason}</p>
+      <div className="h-px bg-line my-5" />
+      <p className="label text-ink-600">Your answers</p>
+      <div className="flex flex-wrap gap-2 mt-3">
+        {answers.map((a, i) => (
+          <span key={`${a}-${i}`} className="chip chip-sm bg-surface text-ink-600">
+            {a}
+          </span>
+        ))}
+      </div>
+      <div className="h-px bg-line my-5" />
+      <p className="label text-ink-600">What to do</p>
+      <div className="flex flex-col gap-3 mt-3">
+        {care.map((c) => (
+          <CareRow key={c.label} icon={c.icon} label={c.label} />
+        ))}
+      </div>
     </div>
   )
 }
@@ -162,8 +303,6 @@ export function ReminderModal({
     }
   }, [open, initialTitle])
 
-  if (!open) return null
-
   function save() {
     if (!title.trim()) {
       setError('Give the reminder a name.')
@@ -177,7 +316,7 @@ export function ReminderModal({
   }
 
   return (
-    <div>
+    <Modal open={open} onClose={onClose} title="Set a reminder">
       <div>
         <label className="label block mb-2" htmlFor="rem-title">
           Name
@@ -190,7 +329,7 @@ export function ReminderModal({
             setTitle(e.target.value)
             setError('')
           }}
-          placeholder="Take malaria medication"
+          placeholder="Evening temperature check"
         />
         {error && (
           <p className="caption text-danger-ink flex items-center gap-1.5 mt-2">
@@ -209,13 +348,7 @@ export function ReminderModal({
         <p className="label mb-2">Repeat</p>
         <div className="flex gap-2">
           {(['Daily', 'Weekly', 'Once'] as const).map((r) => (
-            <button
-              key={r}
-              type="button"
-              onClick={() => setRepeat(r)}
-              aria-pressed={repeat === r}
-              className={cn('chip', repeat === r && 'chip-selected')}
-            >
+            <button key={r} type="button" onClick={() => setRepeat(r)} aria-pressed={repeat === r} className={cn('chip', repeat === r && 'chip-selected')}>
               {r}
             </button>
           ))}
@@ -224,29 +357,6 @@ export function ReminderModal({
       <button type="button" className="btn btn-primary w-full mt-6" onClick={save}>
         Set reminder
       </button>
-    </div>
+    </Modal>
   )
-}
-
-export function ClinicLogo({ id, size = 56 }: { id: string; size?: number }) {
-  const clinic = clinicById(id)
-  return (
-    <span
-      aria-hidden
-      className="rounded-input bg-indigo-50 grid place-items-center text-indigo-700 h3 flex-none"
-      style={{ width: size, height: size, fontSize: size * 0.28 }}
-    >
-      {clinic
-        ? clinic.name
-            .split(' ')
-            .slice(0, 2)
-            .map((w) => w[0])
-            .join('')
-        : ''}
-    </span>
-  )
-}
-
-export function MiniBuilding() {
-  return <Building2 size={20} strokeWidth={1.75} />
 }

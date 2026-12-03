@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { MapPin, Search } from 'lucide-react'
+import { MapPin } from 'lucide-react'
 import { useApp } from '../store'
 import { ClinicCard } from '../components'
 import { CLINICS, SPECIALTY_LABELS, type Specialty } from '../data'
@@ -9,34 +9,32 @@ import { cn } from '../lib'
 
 const FILTERS: { id: 'all' | Specialty; label: string }[] = [
   { id: 'all', label: 'All' },
-  { id: 'general', label: 'General care' },
+  { id: 'general', label: 'GP' },
   { id: 'paediatrics', label: 'Paediatrics' },
-  { id: 'womens', label: "Women's health" },
-  { id: 'emergency', label: 'Emergency care' },
-  { id: 'dental', label: 'Dental care' },
-  { id: 'eye', label: 'Eye care' },
-  { id: 'lab', label: 'Lab tests' },
+  { id: 'dermatology', label: 'Dermatology' },
+  { id: 'ent', label: 'ENT' },
+  { id: 'internal', label: 'Internal medicine' },
 ]
 
 export function FindCare() {
   const location = useLocation()
-  const { recommendIds, setRecommendIds } = useApp()
+  const { triage } = useApp()
   const [query, setQuery] = useState('')
   const [spec, setSpec] = useState<'all' | Specialty>('all')
   const [sort, setSort] = useState<'distance' | 'price'>('distance')
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if ((location.state as { emergency?: boolean } | null)?.emergency) {
-      setSpec('emergency')
-      setQuery('')
-    }
-  }, [location.state])
-
-  useEffect(() => {
     const t = window.setTimeout(() => setLoading(false), 700)
     return () => window.clearTimeout(t)
   }, [])
+
+  useEffect(() => {
+    if ((location.state as { clear?: boolean } | null)?.clear) {
+      setQuery('')
+      setSpec('all')
+    }
+  }, [location.state])
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -50,7 +48,8 @@ export function FindCare() {
     return out
   }, [query, spec, sort])
 
-  const showRecommended = recommendIds.length > 0 && !query.trim() && spec === 'all'
+  const recommendedIds = triage && triage.level !== 'unsure' && triage.level !== 'emergency' ? triage.recommended : []
+  const showRecommended = recommendedIds.length > 0 && !query.trim() && spec === 'all'
 
   return (
     <div className="flex flex-col gap-5">
@@ -58,32 +57,24 @@ export function FindCare() {
       <h1 className="h1 hidden md:block">Find care</h1>
       <div className="flex flex-col md:flex-row gap-3 md:items-center">
         <div className="search-pill flex-1">
-          <Search size={18} strokeWidth={1.75} className="text-ink-500 flex-none" />
           <input
             aria-label="Search clinics, areas or specialties"
             placeholder="Search clinics, areas or specialties"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)
-              if (e.target.value) setRecommendIds([])
             }}
           />
         </div>
         <button type="button" className="inline-flex items-center gap-2 h-11 px-4 rounded-full bg-surface-soft caption text-ink-600 self-start md:self-auto">
           <MapPin size={16} strokeWidth={1.75} className="text-indigo-600" />
-          Current location · Lagos
+          Current location · Lekki, Lagos
         </button>
       </div>
 
       <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
         {FILTERS.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            onClick={() => setSpec(f.id)}
-            aria-pressed={spec === f.id}
-            className={cn('chip', spec === f.id && 'chip-selected')}
-          >
+          <button key={f.id} type="button" onClick={() => setSpec(f.id)} aria-pressed={spec === f.id} className={cn('chip', spec === f.id && 'chip-selected')}>
             {f.label}
           </button>
         ))}
@@ -106,7 +97,7 @@ export function FindCare() {
       ) : list.length ? (
         <div className="grid md:grid-cols-2 gap-3 md:gap-4">
           {list.map((c) => (
-            <ClinicCard key={c.id} clinic={c} recommended={showRecommended && recommendIds.includes(c.id)} />
+            <ClinicCard key={c.id} clinic={c} recommended={showRecommended && recommendedIds.includes(c.id)} />
           ))}
         </div>
       ) : (

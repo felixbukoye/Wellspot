@@ -1,109 +1,126 @@
-import { DAY_OPTIONS, RED_TEXT, SYMPTOMS, symptomLabel, type Level, type Triage } from './data'
+import type { CareStep, Level, Triage } from './data'
 
-export interface TriageDraft {
-  complaint: string
-  symptoms: string[]
-  daysId: string
-  conditions: string
-  severity: number
+export const RED_FLAGS =
+  /chest pain|shortness of breath|short of breath|trouble breathing|can.?t breathe|cannot breathe|severe bleeding|bleeding (a lot|badly|heavily)|cough(ing)? (up )?blood|blood in (my )?cough|stroke|face droop|slurred|weak(ness)? on one side|self.?harm|suicid|kill myself|end my life/i
+
+export type ScenarioId = 's1' | 's2' | 's4'
+export type Detect = 'emergency' | ScenarioId | 'unclear'
+
+export const OPEN_Q = 'What has been bothering you? Describe what you feel.'
+export const DETAIL_Q = 'Tell me a bit more. What do you feel, and when did it start?'
+export const SLIDER_Q = 'How strong does it feel right now? Slide from 1 to 10.'
+
+export interface SolaStep {
+  id: string
+  text: string
+  kind: 'choice' | 'slider'
+  options?: string[]
+  multi?: boolean
+  flag?: string
 }
 
-export const emptyDraft: TriageDraft = {
-  complaint: '',
-  symptoms: [],
-  daysId: '',
-  conditions: '',
-  severity: 5,
+export function detectScenario(text: string): Detect {
+  if (RED_FLAGS.test(text)) return 'emergency'
+  const t = text.toLowerCase()
+  const headache = /headache|head hurts|migraine/.test(t)
+  const fever = /fever|temperature|hot|shivering|chills/.test(t)
+  const throat = /sore throat|throat/.test(t)
+  const nose = /runny nose|nose|catarrh|sneez/.test(t)
+  const cough = /cough/.test(t)
+  const weeks = /week/.test(t)
+  if (headache && fever) return 's1'
+  if (throat && nose) return 's2'
+  if (cough && weeks) return 's4'
+  return 'unclear'
 }
 
-export function daysLabel(id: string) {
-  return DAY_OPTIONS.find((d) => d.id === id)?.label ?? ''
+const GP_CARE = 'General practitioner (GP)'
+
+function make(
+  level: Level,
+  headline: string,
+  reason: string,
+  care: CareStep[],
+  complaint: string,
+  answers: string[],
+): Triage {
+  return { level, headline, reason, care, complaint, answers, recommended: ['lekki-family'], recommendedCare: GP_CARE }
 }
 
-function daysCount(id: string) {
-  return DAY_OPTIONS.find((d) => d.id === id)?.days ?? 1
+export const SCENARIOS: Record<ScenarioId, { steps: SolaStep[]; result: (complaint: string, answers: string[]) => Triage }> = {
+  s1: {
+    steps: [
+      { id: 's1-temp', text: 'How high has your temperature been?', kind: 'choice', options: ['39 degrees or higher', '38 to 39 degrees', 'Have not measured'] },
+      { id: 's1-other', text: 'Any other symptoms?', kind: 'choice', options: ['Chills', 'Body aches', 'Nausea', 'None of these'], multi: true },
+      { id: 's1-travel', text: 'Any travel outside Lagos in the last two weeks?', kind: 'choice', options: ['Yes', 'No'] },
+    ],
+    result: (complaint, answers) =>
+      make(
+        'urgent',
+        'This needs care today.',
+        'Fever with a headache for 2 days needs a same day visit.',
+        [
+          { icon: 'calendar', label: 'Book the earliest slot today' },
+          { icon: 'thermometer', label: 'Check your temperature every six hours' },
+          { icon: 'droplet', label: 'Drink water and rest' },
+        ],
+        complaint,
+        answers,
+      ),
+  },
+  s2: {
+    steps: [
+      { id: 's2-fever', text: 'Do you have a fever?', kind: 'choice', options: ['Yes', 'No'] },
+      { id: 's2-breath', text: 'Any trouble breathing?', kind: 'choice', options: ['Yes', 'No'], flag: 'Yes' },
+    ],
+    result: (complaint, answers) =>
+      make(
+        'self',
+        'You can manage this at home.',
+        'Rest and fluids should clear a sore throat and runny nose within three days.',
+        [
+          { icon: 'leaf', label: 'Rest and drink warm fluids' },
+          { icon: 'thermometer', label: 'Watch for fever' },
+          { icon: 'calendar', label: 'Book a visit if it lasts past a week' },
+        ],
+        complaint,
+        answers,
+      ),
+  },
+  s4: {
+    steps: [
+      { id: 's4-blood', text: 'Any blood when you cough?', kind: 'choice', options: ['Yes', 'No'], flag: 'Yes' },
+      { id: 's4-weight', text: 'Losing weight without trying?', kind: 'choice', options: ['Yes', 'No'] },
+      { id: 's4-fever', text: 'Fever most evenings?', kind: 'choice', options: ['Yes', 'No'] },
+    ],
+    result: (complaint, answers) =>
+      make(
+        'soon',
+        'Book a GP visit this week.',
+        'A cough past three weeks needs a GP to take a look.',
+        [
+          { icon: 'calendar', label: 'Book a GP visit this week' },
+          { icon: 'clipboard', label: 'Note any weight change or night sweats' },
+          { icon: 'leaf', label: 'Avoid smoke and dust' },
+        ],
+        complaint,
+        answers,
+      ),
+  },
 }
 
-export function hasRedFlag(draft: TriageDraft) {
-  if (draft.symptoms.some((id) => SYMPTOMS.find((s) => s.id === id)?.red)) return true
-  if (RED_TEXT.test(draft.complaint)) return true
-  return false
-}
-
-export function scoreDraft(draft: TriageDraft) {
-  const symptomScore = draft.symptoms.reduce((a, id) => a + (SYMPTOMS.find((s) => s.id === id)?.w ?? 0), 0)
-  const daysScore = daysCount(draft.daysId) >= 8 ? 3 : daysCount(draft.daysId) >= 5 ? 2 : daysCount(draft.daysId) >= 2 ? 1 : 0
-  const condScore = draft.conditions && draft.conditions !== 'None' ? 2 : 0
-  return symptomScore + daysScore + condScore
-}
-
-export function triageLevel(draft: TriageDraft): Level {
-  if (hasRedFlag(draft) || draft.severity >= 9) return 'emergency'
-  const score = scoreDraft(draft)
-  const hardSymptom = draft.symptoms.some((id) => id === 'worst_headache' || id === 'blood_stool')
-  if (score >= 20 || draft.severity >= 7 || hardSymptom) return 'urgent'
-  if (score >= 11) return 'soon'
-  return 'self'
-}
-
-function topSymptom(draft: TriageDraft) {
-  const sorted = [...draft.symptoms].sort((a, b) => (SYMPTOMS.find((s) => s.id === b)?.w ?? 0) - (SYMPTOMS.find((s) => s.id === a)?.w ?? 0))
-  const id = sorted[0]
-  return id ? symptomLabel(id) : 'how you feel'
-}
-
-function buildReason(draft: TriageDraft, level: Level) {
-  const top = topSymptom(draft).toLowerCase()
-  const days = daysLabel(draft.daysId).toLowerCase()
-  if (level === 'urgent') return `${topSymptom(draft)} at ${draft.severity} of 10 for ${days} needs a same day visit.`
-  if (level === 'soon') return `${topSymptom(draft)} has lasted ${days} and needs a look.`
-  return `Rest and fluids should clear ${top} within three days.`
-}
-
-function careRows(level: Level) {
-  if (level === 'urgent') {
-    return [
-      { icon: 'calendar', label: 'Book the earliest slot today' },
-      { icon: 'clock', label: 'If nothing is free, walk in to urgent care' },
-      { icon: 'pill', label: 'Take only medicines you have used before' },
-    ]
-  }
-  if (level === 'soon') {
-    return [
-      { icon: 'calendar', label: 'Book a visit within three days' },
-      { icon: 'thermometer', label: 'Track your temperature twice a day' },
-      { icon: 'droplet', label: 'Drink water and rest' },
-    ]
-  }
-  return [
-    { icon: 'leaf', label: 'Rest and drink water' },
-    { icon: 'thermometer', label: 'Watch the symptom for three days' },
-    { icon: 'calendar', label: 'Book a visit if it lasts past three days' },
-  ]
-}
-
-export function recommendedClinics(level: Level) {
-  if (level === 'urgent') return ['wellspot-ikoyi', 'paelon']
-  if (level === 'soon') return ['wellspot-ikoyi', 'maridav']
-  return ['wellspot-ikoyi', 'ashreek']
-}
-
-export function analyze(draft: TriageDraft): Triage {
-  const level = triageLevel(draft)
-  const headline = level === 'urgent' ? 'This needs care today.' : level === 'soon' ? 'Book a visit in the next few days.' : 'You can manage this at home.'
-  const answers: string[] = []
-  if (draft.complaint) answers.push(draft.complaint)
-  for (const id of draft.symptoms.slice(0, 4)) answers.push(symptomLabel(id))
-  if (draft.daysId) answers.push(daysLabel(draft.daysId))
-  if (draft.complaint || draft.symptoms.length) answers.push(`${draft.severity} of 10`)
-  if (draft.conditions && draft.conditions !== 'None') answers.push(draft.conditions)
+export function buildUnsure(complaint: string, answers: string[]): Triage {
   return {
-    level,
-    headline,
-    reason: buildReason(draft, level),
+    level: 'unsure',
+    headline: 'Sola is not sure what this is.',
+    reason: 'Speak to a clinician. A GP can take a look and sort it out.',
     answers,
-    care: careRows(level),
-    recommended: recommendedClinics(level),
-    complaint: draft.complaint,
+    care: [
+      { icon: 'stethoscope', label: 'Speak to a GP' },
+      { icon: 'calendar', label: 'Book a visit this week' },
+    ],
+    recommended: ['lekki-family'],
+    recommendedCare: GP_CARE,
+    complaint,
   }
 }

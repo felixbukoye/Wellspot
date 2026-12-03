@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useApp } from '../store'
 import { clinicById } from '../data'
-import { Disclaimer, EmergencyBanner, Modal, Stepper } from '../ui'
+import { Button, Disclaimer, EmergencyBanner, Modal, Stepper } from '../ui'
 import { DateStrip, SlotGrid } from '../components'
 import { addDays, cn, fmtDate, fmtPrice, isoDate, slotToMin } from '../lib'
 
@@ -25,13 +25,15 @@ export function BookAppointment() {
 
   if (!clinic) return <Navigate to="/app/care" replace />
 
+  const chosen = clinic.doctors.find((d) => d.name === doctor) ?? clinic.doctors[0]
+  const price = chosen?.specialist && clinic.specialistPrice ? clinic.specialistPrice : clinic.price
   const step = time ? 3 : 2
   const monthLabel = new Date(date).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
 
   function confirm() {
     if (!time) return
     if (existing) {
-      updateAppointment(existing.id, { date, time, doctor, reason: reason || existing.reason })
+      updateAppointment(existing.id, { date, time, doctor, reason: reason || existing.reason, price })
       pushToast('Visit moved')
       navigate('/app/appointments')
       return
@@ -44,7 +46,7 @@ export function BookAppointment() {
       date,
       time,
       reason: reason || 'New problem',
-      price: clinic!.price,
+      price,
       status: 'booked',
       reminder: false,
       createdAt: Date.now(),
@@ -59,7 +61,9 @@ export function BookAppointment() {
       <EmergencyBanner />
       <div className="flex items-baseline justify-between gap-4">
         <h1 className="h1">{existing ? 'Reschedule visit' : 'Book appointment'}</h1>
-        <p className="caption text-ink-500 hidden md:block">{clinic.name}</p>
+        <Link to={`/app/care/${clinic.id}`} className="caption text-indigo-700 hidden md:block">
+          Back to clinic
+        </Link>
       </div>
 
       <Stepper step={step} total={3} caption={`Step ${step} of 3`} />
@@ -93,7 +97,7 @@ export function BookAppointment() {
             </button>
           ))}
         </div>
-        <p className="caption text-ink-500 mt-2">{clinic.doctors.find((d) => d.name === doctor)?.specialty}</p>
+        <p className="caption text-ink-500 mt-2">{chosen?.role}</p>
       </div>
 
       <div className="card p-5 md:p-6">
@@ -115,12 +119,16 @@ export function BookAppointment() {
           <SummaryRow label="Day" value={fmtDate(date)} />
           <SummaryRow label="Time" value={time || 'Pick a time'} />
           <SummaryRow label="Reason" value={reason || 'New problem'} />
-          <SummaryRow label="Price" value={fmtPrice(clinic.price)} last />
+          <SummaryRow label="Price" value={fmtPrice(price)} last />
         </div>
-        <button type="button" className="btn btn-primary w-full mt-6" disabled={!time} onClick={confirm}>
+        <Button variant="primary" full className="mt-6" disabled={!time} onClick={confirm}>
           {existing ? 'Confirm new time' : 'Confirm booking'}
-        </button>
+        </Button>
       </div>
+
+      <Link to={`/app/care/${clinic.id}`} className="btn btn-ghost self-start">
+        Cancel
+      </Link>
 
       <Disclaimer />
 
@@ -163,3 +171,8 @@ function SummaryRow({ label, value, last }: { label: string; value: string; last
     </div>
   )
 }
+
+function slotOrder(t: string) {
+  return slotToMin(t)
+}
+void slotOrder

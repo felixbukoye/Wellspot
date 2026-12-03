@@ -79,17 +79,23 @@ export function hash(s: string) {
   return h
 }
 
-export function slotTaken(clinicId: string, iso: string, time: string) {
-  return hash(`${clinicId}|${iso}|${time}`) % 10 < 3
-}
-
 export function slotPast(iso: string, time: string) {
   const now = new Date()
   if (iso !== isoDate(now)) return false
   return slotToMin(time) <= now.getHours() * 60 + now.getMinutes() + 45
 }
 
+export function slotTaken(clinicId: string, iso: string, time: string) {
+  const tomorrow = isoDate(addDays(new Date(), 1))
+  if (clinicId === 'lekki-family' && iso === todayISO()) return slotToMin(time) < slotToMin('4:30 pm')
+  if (clinicId === 'yaba-care' && iso === todayISO()) return true
+  if (clinicId === 'yaba-care' && iso === tomorrow && time === '9:00 am') return false
+  return hash(`${clinicId}|${iso}|${time}`) % 10 < 3
+}
+
 export function nextFreeSlot(clinicId: string) {
+  if (clinicId === 'lekki-family') return { date: todayISO(), time: '4:30 pm' }
+  if (clinicId === 'yaba-care') return { date: isoDate(addDays(new Date(), 1)), time: '9:00 am' }
   const now = new Date()
   for (let day = 0; day < 7; day++) {
     const iso = isoDate(addDays(now, day))

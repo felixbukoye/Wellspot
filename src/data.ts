@@ -1,10 +1,12 @@
 export type Level = 'emergency' | 'urgent' | 'soon' | 'self'
+export type TriageLevel = Level | 'unsure'
 export type ApptStatus = 'booked' | 'checked_in' | 'completed' | 'no_show' | 'cancelled'
-export type Specialty = 'general' | 'paediatrics' | 'womens' | 'emergency' | 'dental' | 'eye' | 'maternity' | 'imaging' | 'lab'
+export type Specialty = 'general' | 'paediatrics' | 'dermatology' | 'ent' | 'internal'
 
 export interface Doctor {
   name: string
-  specialty: string
+  role: string
+  specialist?: boolean
 }
 
 export interface Clinic {
@@ -14,12 +16,21 @@ export interface Clinic {
   address: string
   distanceMin: number
   price: number
+  specialistPrice?: number
   specialties: Specialty[]
-  emergency: boolean
+  walkIn?: boolean
   hours: string
   about: string
   services: string[]
   doctors: Doctor[]
+}
+
+export interface Hospital {
+  id: string
+  name: string
+  area: string
+  distanceMin: number
+  maps: string
 }
 
 export interface Appointment {
@@ -38,7 +49,7 @@ export interface Appointment {
 export interface CaseRecord {
   id: string
   createdAt: number
-  level: Level
+  level: TriageLevel
   complaint: string
   headline: string
   reason: string
@@ -69,218 +80,134 @@ export interface Session {
   side: 'patient' | 'clinic'
 }
 
+export interface CareStep {
+  icon: string
+  label: string
+}
+
 export interface Triage {
-  level: Level
+  level: TriageLevel
   headline: string
   reason: string
   answers: string[]
-  care: { icon: string; label: string }[]
+  care: CareStep[]
   recommended: string[]
+  recommendedCare: string
   complaint: string
 }
 
+export interface TriageSummary {
+  level: Level
+  complaint: string
+  answers: string[]
+  care: CareStep[]
+  approvedAt: number
+}
+
+export interface ClinicRow {
+  id: string
+  time: string
+  patient: string
+  reason: string
+  level?: Level
+  status: ApptStatus
+}
+
+export const PATIENT = {
+  name: 'Kemi Balogun',
+  age: 31,
+  city: 'Lekki, Lagos',
+}
+
 export const SPECIALTY_LABELS: Record<Specialty, string> = {
-  general: 'General care',
+  general: 'GP',
   paediatrics: 'Paediatrics',
-  womens: "Women's health",
-  emergency: 'Emergency care',
-  dental: 'Dental care',
-  eye: 'Eye care',
-  maternity: 'Maternity',
-  imaging: 'Imaging',
-  lab: 'Lab tests',
-}
-
-export const SYMPTOMS: { id: string; label: string; w: number; red?: boolean }[] = [
-  { id: 'fever', label: 'Fever', w: 4 },
-  { id: 'chills', label: 'Chills', w: 3 },
-  { id: 'sweating', label: 'Night sweats', w: 3 },
-  { id: 'headache', label: 'Headache', w: 3 },
-  { id: 'worst_headache', label: 'Worst headache ever', w: 7 },
-  { id: 'sore_throat', label: 'Sore throat', w: 2 },
-  { id: 'dry_cough', label: 'Dry cough', w: 2 },
-  { id: 'runny_nose', label: 'Runny nose', w: 1 },
-  { id: 'sneezing', label: 'Sneezing', w: 1 },
-  { id: 'chest_pain', label: 'Chest pain', w: 10, red: true },
-  { id: 'breathing', label: 'Difficulty breathing', w: 10, red: true },
-  { id: 'wheeze', label: 'Wheezing', w: 3 },
-  { id: 'stomach_pain', label: 'Stomach pain', w: 4 },
-  { id: 'nausea', label: 'Nausea', w: 3 },
-  { id: 'vomiting', label: 'Vomiting', w: 4 },
-  { id: 'diarrhoea', label: 'Diarrhoea', w: 4 },
-  { id: 'blood_stool', label: 'Blood in stool', w: 7 },
-  { id: 'body_aches', label: 'Body aches', w: 2 },
-  { id: 'joint_pain', label: 'Joint pain', w: 3 },
-  { id: 'back_pain', label: 'Back pain', w: 3 },
-  { id: 'ear_pain', label: 'Ear pain', w: 4 },
-  { id: 'eye_redness', label: 'Red, itchy eyes', w: 2 },
-  { id: 'skin_rash', label: 'Skin rash', w: 3 },
-  { id: 'painful_urination', label: 'Pain when peeing', w: 5 },
-  { id: 'dizziness', label: 'Dizziness', w: 4 },
-  { id: 'slurred_speech', label: 'Slurred speech', w: 10, red: true },
-  { id: 'one_side_weak', label: 'Weakness on one side', w: 10, red: true },
-  { id: 'seizure', label: 'Seizure', w: 10, red: true },
-  { id: 'fainting', label: 'Fainting', w: 9, red: true },
-  { id: 'heavy_bleeding', label: 'Heavy bleeding', w: 10, red: true },
-]
-
-export const DAY_OPTIONS = [
-  { id: 'lt1', label: 'Under a day', days: 1 },
-  { id: 'd23', label: '2 to 3 days', days: 3 },
-  { id: 'd46', label: '4 to 6 days', days: 5 },
-  { id: 'wk', label: 'A week or more', days: 8 },
-]
-
-export const RED_TEXT = /chest pain|can'?t breathe|cannot breathe|not breathing|unconscious|passed out|seizure|convuls|heavy bleed|bleeding a lot|bleeding badly|stroke|suicid/i
-
-export function symptomLabel(id: string) {
-  return SYMPTOMS.find((s) => s.id === id)?.label ?? id
-}
-
-function doctor(name: string, specialty: string): Doctor {
-  return { name, specialty }
+  dermatology: 'Dermatology',
+  ent: 'ENT',
+  internal: 'Internal medicine',
 }
 
 export const CLINICS: Clinic[] = [
   {
-    id: 'wellspot-ikoyi',
-    name: 'Wellspot Clinic Ikoyi',
-    area: 'Ikoyi',
-    address: '126 Awolowo Road, Ikoyi',
-    distanceMin: 40,
-    price: 15000,
-    specialties: ['general', 'paediatrics', 'lab'],
-    emergency: false,
-    hours: 'Open until 6:00 pm',
-    about: 'A quiet clinic for everyday care, lab tests and follow ups. Book ahead or walk in during opening hours.',
-    services: ['General consultation', 'Lab tests', 'Vaccination', 'Antenatal check', 'Wound care'],
-    doctors: [doctor('Dr. Adeola Balogun', 'General practice'), doctor('Dr. Ifeanyi Obi', 'Paediatrics'), doctor('Dr. Zainab Ahmed', 'Lab medicine')],
-  },
-  {
-    id: 'paelon',
-    name: 'Paelon Memorial Hospital',
-    area: 'Victoria Island',
-    address: '122 Ahmadu Bello Way, Victoria Island',
-    distanceMin: 65,
-    price: 25000,
-    specialties: ['general', 'paediatrics', 'womens', 'emergency'],
-    emergency: true,
-    hours: 'Open 24 hours',
-    about: 'A family hospital with paediatrics, maternity and a 24 hour emergency unit.',
-    services: ['Emergency care', 'Paediatrics', 'Maternity', 'Ultrasound', 'Pharmacy'],
-    doctors: [doctor('Dr. Maria Adeyemi', 'Family medicine'), doctor('Dr. Tunde Salako', 'Emergency medicine'), doctor("Dr. Ngozi Eze", "Women's health")],
-  },
-  {
-    id: 'lagoon',
-    name: 'Lagoon Hospital',
-    area: 'Ikoyi',
-    address: 'Bourdillon Road, Ikoyi',
-    distanceMin: 55,
-    price: 30000,
-    specialties: ['general', 'emergency', 'maternity', 'imaging'],
-    emergency: true,
-    hours: 'Open 24 hours',
-    about: 'A full service hospital with surgery, imaging and an emergency unit.',
-    services: ['Emergency care', 'Surgery', 'CT and MRI', 'Cardiology', 'Pharmacy'],
-    doctors: [doctor('Dr. Kunle Alabi', 'Internal medicine'), doctor('Dr. Ada Nwosu', 'Emergency medicine'), doctor('Dr. Femi Ogun', 'Cardiology')],
-  },
-  {
-    id: 'rjolad',
-    name: 'R-Jolad Hospital',
-    area: 'Gbagada',
-    address: '1 R-Jolad Close, Gbagada',
-    distanceMin: 50,
-    price: 18000,
-    specialties: ['general', 'emergency', 'paediatrics'],
-    emergency: true,
-    hours: 'Open 24 hours',
-    about: 'Emergency care, surgery and children wards, open day and night.',
-    services: ['Emergency care', 'Surgery', 'Paediatrics', 'Lab tests'],
-    doctors: [doctor('Dr. Seun Afolabi', 'Emergency medicine'), doctor('Dr. Halima Bello', 'Paediatrics')],
-  },
-  {
-    id: 'maridav',
-    name: 'Maridav Medical Centre',
+    id: 'lekki-family',
+    name: 'Lekki Family Clinic',
     area: 'Lekki Phase 1',
-    address: '8 Admiralty Way, Lekki Phase 1',
-    distanceMin: 75,
-    price: 12000,
-    specialties: ['general', 'womens', 'dental'],
-    emergency: false,
-    hours: 'Open until 7:00 pm',
-    about: "Primary care, women's health and dental in one quiet building.",
-    services: ['General consultation', "Women's health", 'Dental care', 'Lab tests'],
-    doctors: [doctor('Dr. Joy Ekanem', "Women's health"), doctor('Dr. Peter Nnachetta', 'General practice')],
-  },
-  {
-    id: 'ashreek',
-    name: 'Ashreek Hospital',
-    area: 'Lekki',
-    address: '26 Emmanuel Street, Lekki',
-    distanceMin: 80,
-    price: 10000,
+    address: '14 Admiralty Way, Lekki Phase 1',
+    distanceMin: 10,
+    price: 15000,
+    specialistPrice: 25000,
     specialties: ['general', 'paediatrics'],
-    emergency: false,
     hours: 'Open until 8:00 pm',
-    about: 'Affordable consultations for children and adults with a same day lab.',
-    services: ['General consultation', 'Paediatrics', 'Lab tests', 'Pharmacy'],
-    doctors: [doctor('Dr. Chuka Anene', 'Paediatrics'), doctor('Dr. Bisi Ogunleye', 'General practice')],
+    about: 'Everyday care for adults and children. Book ahead or walk in during opening hours.',
+    services: ['GP consultation', 'Paediatrics', 'Vaccination', 'Lab tests', 'Wound care'],
+    doctors: [
+      { name: 'Dr Amaka Eze', role: 'GP' },
+      { name: 'Dr Tunde Bello', role: 'GP and manager' },
+      { name: 'Dr Funmi Adeoye', role: 'Paediatrics', specialist: true },
+    ],
   },
   {
-    id: 'eko',
-    name: 'Eko Hospital',
-    area: 'Ilupeju',
-    address: 'Ilupeju Bypass, Ilupeju',
-    distanceMin: 60,
-    price: 22000,
-    specialties: ['general', 'emergency', 'maternity'],
-    emergency: true,
-    hours: 'Open 24 hours',
-    about: 'A multi specialty hospital with maternity and emergency units.',
-    services: ['Emergency care', 'Maternity', 'Surgery', 'Cardiology'],
-    doctors: [doctor('Dr. Lanre Oshodi', 'General practice'), doctor('Dr. Amaka Obi', 'Obstetrics')],
-  },
-  {
-    id: 'stives',
-    name: 'St Ives Family Clinic',
-    area: 'Lekki',
-    address: '7b Wole Olateju Crescent, Lekki',
-    distanceMin: 85,
+    id: 'ikoyi-medical',
+    name: 'Ikoyi Medical Practice',
+    area: 'Ikoyi',
+    address: '34B Kingsway Road, Ikoyi',
+    distanceMin: 20,
     price: 20000,
-    specialties: ['womens', 'paediatrics', 'maternity'],
-    emergency: false,
+    specialistPrice: 35000,
+    specialties: ['general', 'dermatology'],
+    hours: 'Open until 7:00 pm',
+    about: 'GP care and dermatology in a quiet practice. Book ahead for evening slots.',
+    services: ['GP consultation', 'Dermatology', 'Skin screening', 'Pharmacy'],
+    doctors: [
+      { name: 'Dr Rita Okafor', role: 'GP' },
+      { name: 'Dr Bola Adefarasin', role: 'Dermatologist', specialist: true },
+    ],
+  },
+  {
+    id: 'ajah-wellness',
+    name: 'Ajah Wellness Hospital',
+    area: 'Ajah',
+    address: '9 Lekki Epe Expressway, Ajah',
+    distanceMin: 25,
+    price: 18000,
+    specialties: ['general', 'ent'],
+    hours: 'Open until 10:00 pm',
+    about: 'GP and ENT care with a lab and pharmacy on site.',
+    services: ['GP consultation', 'ENT care', 'Lab tests', 'Pharmacy'],
+    doctors: [
+      { name: 'Dr Grace Uche', role: 'GP' },
+      { name: 'Dr Kunle Shonibare', role: 'ENT specialist', specialist: true },
+    ],
+  },
+  {
+    id: 'yaba-care',
+    name: 'Yaba Care Centre',
+    area: 'Yaba',
+    address: '2 Hughes Avenue, Yaba',
+    distanceMin: 35,
+    price: 12000,
+    specialties: ['general', 'internal'],
     hours: 'Open until 6:00 pm',
-    about: 'Antenatal, delivery and children care with warm private rooms.',
-    services: ['Antenatal care', 'Delivery', 'Paediatrics', 'Ultrasound'],
-    doctors: [doctor('Dr. Ijeoma Nwankwo', 'Obstetrics'), doctor('Dr. Dare Okunola', 'Paediatrics')],
+    about: 'General and internal medicine appointments with same day lab results.',
+    services: ['GP consultation', 'Internal medicine', 'Lab tests', 'Pharmacy'],
+    doctors: [
+      { name: 'Dr Sola Adeyemi', role: 'GP' },
+      { name: 'Dr Chidi Nwosu', role: 'Internal medicine' },
+    ],
   },
   {
-    id: 'lasuth',
-    name: 'LASUTH',
-    area: 'Ikeja',
-    address: 'Oba Akinjobi Way, Ikeja',
-    distanceMin: 85,
-    price: 6000,
-    specialties: ['general', 'emergency', 'maternity', 'eye'],
-    emergency: true,
-    hours: 'Open 24 hours',
-    about: 'The state teaching hospital. Low cost consultations across every specialty.',
-    services: ['Emergency care', 'Eye clinic', 'Surgery', 'Maternity'],
-    doctors: [doctor('Dr. Rasheed Ogundipe', 'General surgery'), doctor('Dr. Chioma Adibe', 'Eye care')],
-  },
-  {
-    id: 'bridge-dental',
-    name: 'Bridge Dental Studio',
-    area: 'Victoria Island',
-    address: '4A Akin Adesola Street, Victoria Island',
-    distanceMin: 65,
-    price: 20000,
-    specialties: ['dental'],
-    emergency: false,
-    hours: 'Open until 5:00 pm',
-    about: 'Cleanings, fillings and whitening with same day appointments.',
-    services: ['Dental cleaning', 'Fillings', 'Whitening', 'Extractions'],
-    doctors: [doctor('Dr. Tobi Lawal', 'Dental care')],
+    id: 'surulere-community',
+    name: 'Surulere Community Clinic',
+    area: 'Surulere',
+    address: '17 Adeniran Ogunsanya Street, Surulere',
+    distanceMin: 40,
+    price: 8000,
+    walkIn: true,
+    specialties: ['general'],
+    hours: 'Open until 9:00 pm',
+    about: 'Low cost GP care. Walk-ins welcome every day.',
+    services: ['GP consultation', 'Walk-in care', 'First aid', 'Referrals'],
+    doctors: [{ name: 'Dr Nnamdi Ibe', role: 'GP' }],
   },
 ]
 
@@ -288,26 +215,21 @@ export function clinicById(id: string) {
   return CLINICS.find((c) => c.id === id)
 }
 
-export interface ClinicVisit {
-  id: string
-  patient: string
-  time: string
-  type: string
-  status: ApptStatus
-}
+export const EMERGENCY_HOSPITALS: Hospital[] = [
+  { id: 'reddington', name: 'Reddington Hospital', area: 'Victoria Island', distanceMin: 20, maps: 'Reddington Hospital Victoria Island Lagos' },
+  { id: 'paelon', name: 'Paelon Memorial Hospital', area: 'Victoria Island', distanceMin: 25, maps: 'Paelon Memorial Hospital Victoria Island Lagos' },
+  { id: 'luth', name: 'Lagos University Teaching Hospital', area: 'Idi-Araba', distanceMin: 45, maps: 'Lagos University Teaching Hospital Idi-Araba' },
+]
 
-export function seedClinicSchedule(): ClinicVisit[] {
-  return [
-    { id: 'cv1', patient: 'Efe Igho', time: '8:30 am', type: 'Wound dressing', status: 'completed' },
-    { id: 'cv2', patient: 'Chinedu Okafor', time: '9:00 am', type: 'Malaria test', status: 'booked' },
-    { id: 'cv3', patient: 'Amina Yusuf', time: '9:45 am', type: 'Antenatal check', status: 'checked_in' },
-    { id: 'cv4', patient: 'Bola Adeleke', time: '11:30 am', type: 'Blood pressure follow up', status: 'booked' },
-    { id: 'cv5', patient: 'Tayo Ajayi', time: '1:15 pm', type: 'Vaccination', status: 'booked' },
-  ]
-}
+export const KEMI_VISIT_ID = 'v6'
 
-export function seedClinicRequests(): ClinicVisit[] {
-  return [
-    { id: 'cr1', patient: 'Uche Nwosu', time: '3:30 pm', type: 'General consultation', status: 'booked' },
-  ]
-}
+export const CLINIC_TODAY: ClinicRow[] = [
+  { id: 'v1', time: '9:00 am', patient: 'Sade Johnson', reason: 'Follow-up', status: 'booked' },
+  { id: 'v2', time: '10:30 am', patient: 'Emeka Obi', reason: 'Cough for 3 weeks', level: 'soon', status: 'booked' },
+  { id: 'v3', time: '11:30 am', patient: 'Hauwa Musa', reason: 'Child with a rash', level: 'soon', status: 'booked' },
+  { id: 'v4', time: '2:00 pm', patient: 'David Ade', reason: 'Annual check-up', status: 'booked' },
+  { id: 'v5', time: '3:15 pm', patient: 'Ife Coker', reason: 'Sore throat', level: 'self', status: 'booked' },
+  { id: 'v6', time: '4:30 pm', patient: 'Kemi Balogun', reason: 'Fever and headache for 2 days', level: 'urgent', status: 'booked' },
+]
+
+export const CLINIC_STATS = { visits: 6, urgent: 1, noShows: 2 }
