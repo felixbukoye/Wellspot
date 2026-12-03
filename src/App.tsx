@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 import { ClinicShell, PatientShell } from './shell'
 import { StoreProvider } from './store'
+import type { Session } from './data'
 import { Landing } from './screens/Landing'
 import { SignUp } from './screens/SignUp'
 import { Home } from './screens/Home'
@@ -12,14 +13,15 @@ import { ClinicProfileScreen } from './screens/ClinicProfileScreen'
 import { BookAppointment } from './screens/BookAppointment'
 import { BookedSuccess } from './screens/BookedSuccess'
 import { MyAppointments } from './screens/MyAppointments'
+import { History } from './screens/History'
 import { Reminders } from './screens/Reminders'
 import { ClinicDashboard } from './screens/ClinicDashboard'
 import { ClinicSchedule } from './screens/ClinicSchedule'
 import { ClinicProfileForm } from './screens/ClinicProfileForm'
 
-export default function App() {
+export default function App({ initialSession }: { initialSession?: Session }) {
   return (
-    <StoreProvider>
+    <StoreProvider initialSession={initialSession}>
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/signup" element={<SignUp />} />
@@ -32,6 +34,7 @@ export default function App() {
           <Route path="/app/care/:clinicId/book" element={<BookAppointment />} />
           <Route path="/app/booked/:apptId" element={<BookedSuccess />} />
           <Route path="/app/appointments" element={<MyAppointments />} />
+          <Route path="/app/history" element={<History />} />
           <Route path="/app/reminders" element={<Reminders />} />
           <Route path="/app/emergency" element={<EmergencyScreen />} />
         </Route>

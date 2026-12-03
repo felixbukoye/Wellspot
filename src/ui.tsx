@@ -103,16 +103,18 @@ export function SearchPill({
   onChange,
   placeholder,
   label,
+  onFocus,
 }: {
   value: string
   onChange: (v: string) => void
   placeholder: string
   label: string
+  onFocus?: () => void
 }) {
   return (
     <div className="search-pill">
       <Search size={18} strokeWidth={1.75} className="text-ink-500 flex-none" />
-      <input aria-label={label} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+      <input aria-label={label} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} onFocus={onFocus} />
     </div>
   )
 }
@@ -503,7 +505,7 @@ export function EmptyState({ object, title, body, action }: { object: string; ti
 /* Helpers */
 
 export function useMediaQuery(query: string) {
-  const [match, setMatch] = useState(() => window.matchMedia(query).matches)
+  const [match, setMatch] = useState(() => (typeof window !== 'undefined' ? window.matchMedia(query).matches : false))
   useEffect(() => {
     const mq = window.matchMedia(query)
     const fn = () => setMatch(mq.matches)

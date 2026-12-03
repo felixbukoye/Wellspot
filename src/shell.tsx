@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, NavLink, Outlet } from 'react-router-dom'
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   AlarmClock,
@@ -10,6 +10,7 @@ import {
   CalendarRange,
   CheckCheck,
   FileText,
+  History as HistoryIcon,
   Home,
   LayoutDashboard,
   LogOut,
@@ -19,10 +20,17 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useApp } from './store'
-import { Logo, SidePanel as Sheet, Toasts, SPRING, Input, greeting, todayLong, useMediaQuery } from './ui'
+import { Logo, SidePanel as Sheet, Toasts, SPRING, Input, useMediaQuery } from './ui'
 import { HealthDetailsSheet } from './screens/HealthDetails'
 import { cn } from './lib'
 import type { Notif } from './data'
+
+const HOME_TILES: { to: string; label: string; icon: LucideIcon }[] = [
+  { to: '/app/check', label: 'Check symptoms', icon: Stethoscope },
+  { to: '/app/care', label: 'Find care', icon: MapPin },
+  { to: '/app/appointments', label: 'Appointments', icon: CalendarDays },
+  { to: '/app/history', label: 'History', icon: HistoryIcon },
+]
 
 export function initials(name: string) {
   return name
@@ -337,8 +345,8 @@ const PATIENT_LINKS: { to: string; label: string; icon: LucideIcon; end?: boolea
 const MOBILE_PATIENT_ITEMS = [
   { to: '/app', label: 'Home', icon: Home, fill: true, end: true },
   { to: '/app/check', label: 'Check', icon: Stethoscope },
-  { to: '/app/care', label: 'Care', icon: MapPin, fill: true },
-  { to: '/app/appointments', label: 'Visits', icon: CalendarDays, fill: true },
+  { to: '/app/care', label: 'Find care', icon: MapPin, fill: true },
+  { to: '/app/appointments', label: 'Appointments', icon: CalendarDays, fill: true },
 ]
 
 const CLINIC_LINKS = [
@@ -347,16 +355,25 @@ const CLINIC_LINKS = [
   { to: '/clinic/profile', label: 'Clinic profile', icon: Building2 },
 ]
 
-function MobileHeader({ onBell, onAvatar, unread }: { onBell?: () => void; onAvatar: () => void; unread?: number }) {
+function MobileHeader({
+  onBell,
+  onAvatar,
+  unread,
+  showTiles = false,
+}: {
+  onBell?: () => void
+  onAvatar: () => void
+  unread?: number
+  showTiles?: boolean
+}) {
   const { session } = useApp()
   if (!session) return null
   return (
-    <div className="grad md:hidden px-4 pt-4 pb-14">
+    <div className={cn('grad md:hidden px-4 pt-4', showTiles ? 'pb-24' : 'pb-14')}>
       <div className="flex items-center gap-3">
         <AvatarButton name={session.name} onClick={onAvatar} light />
         <div className="flex-1 min-w-0">
-          <p className="caption text-white">{greeting()},</p>
-          <p className="h3 text-white truncate">{session.name.split(' ')[0]}</p>
+          <p className="h3 text-white truncate">Hi, {session.name.split(' ')[0]}</p>
         </div>
         {onBell && (
           <button
@@ -370,13 +387,24 @@ function MobileHeader({ onBell, onAvatar, unread }: { onBell?: () => void; onAva
           </button>
         )}
       </div>
-      <p className="caption text-white mt-4">{todayLong()}</p>
+      {showTiles && (
+        <div className="grid grid-cols-4 gap-2 mt-5">
+          {HOME_TILES.map((t) => (
+            <Link key={t.to} to={t.to} className="glass rounded-tile py-3 px-1 flex flex-col items-center gap-1.5 text-center">
+              <t.icon size={20} strokeWidth={1.75} className="text-white" />
+              <span className="caption text-white leading-4">{t.label}</span>
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
 
 export function PatientShell() {
   const { session, booted, notifications, healthPromptPending, clearHealthPrompt } = useApp()
+  const location = useLocation()
+  const isHome = location.pathname === '/app'
   const [avatarOpen, setAvatarOpen] = useState(false)
   const [bellOpen, setBellOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
@@ -397,8 +425,28 @@ export function PatientShell() {
   return (
     <div className="min-h-dvh bg-canvas">
       <TopBar onBell={() => setBellOpen(true)} onAvatar={() => setAvatarOpen(true)} unread={unread} />
-      <MobileHeader onBell={() => setBellOpen(true)} onAvatar={() => setAvatarOpen(true)} unread={unread} />
-      <main className="relative z-10 -mt-10 md:mt-0 rounded-t-[32px] md:rounded-none bg-surface md:bg-canvas px-4 md:px-8 pt-5 md:pt-8 pb-32 md:pb-16 min-h-[60dvh]">
+      {isHome && (
+        <div className="hidden md:block grad">
+          <div className="mx-auto w-full max-w-[1120px] px-8 pt-6 pb-16">
+            <h1 className="h2 text-white">Hi, {session.name.split(' ')[0]}</h1>
+            <div className="flex gap-3 mt-5">
+              {HOME_TILES.map((t) => (
+                <Link key={t.to} to={t.to} className="glass rounded-tile h-14 px-4 flex items-center gap-2.5">
+                  <t.icon size={20} strokeWidth={1.75} className="text-white" />
+                  <span className="label text-white whitespace-nowrap">{t.label}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+      <MobileHeader onBell={() => setBellOpen(true)} onAvatar={() => setAvatarOpen(true)} unread={unread} showTiles={isHome} />
+      <main
+        className={cn(
+          'relative z-10 rounded-t-[32px] px-4 md:px-8 pt-5 md:pt-8 pb-32 md:pb-16 min-h-[60dvh]',
+          isHome ? '-mt-10 md:-mt-8 bg-surface' : '-mt-10 md:mt-0 bg-surface md:bg-canvas md:rounded-none',
+        )}
+      >
         <div className="mx-auto w-full max-w-[1120px]">
           <Outlet />
         </div>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { AlertOctagon, Check, RotateCcw, Send } from 'lucide-react'
+import { AlertOctagon, Check, RotateCcw, Send, Users } from 'lucide-react'
 import { useApp } from '../store'
 import { DETAIL_Q, OPEN_Q, RED_FLAGS, SCENARIOS, SLIDER_Q, buildUnsure, detectScenario, type ScenarioId, type SolaStep } from '../sola'
 import { Disclaimer, EmergencyBanner, SeveritySlider, Stepper, Thinking, ChatBubble } from '../ui'
@@ -40,6 +40,8 @@ function TypeText({ text, onDone }: { text: string; onDone: () => void }) {
 
 export function CheckSymptoms() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const forSomeone = (location.state as { for?: string } | null)?.for === 'someone'
   const { setTriage, addCase } = useApp()
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [phase, setPhase] = useState<Phase>('complaint')
@@ -213,8 +215,16 @@ export function CheckSymptoms() {
 
   return (
     <div>
+      {forSomeone && (
+        <div className="mb-3">
+          <span className="chip bg-indigo-100 text-indigo-900 font-medium cursor-default">
+            <Users size={14} strokeWidth={1.75} />
+            Checking for someone else
+          </span>
+        </div>
+      )}
       <EmergencyBanner />
-      <div className="card p-5 md:p-6 mt-4 md:mt-0">
+      <div className={cn('card p-5 md:p-6', !forSomeone && 'mt-4 md:mt-0')}>
         <Stepper step={step} total={total} caption={phase === 'result' ? 'Check complete' : `Question ${Math.min(step, total)} of ${total}`} />
         <div className="flex flex-col gap-3 mt-5 min-h-[40dvh]">
           {msgs.map((m) => {

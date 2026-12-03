@@ -1,4 +1,4 @@
-import type { CareStep, Level, Triage } from './data'
+import type { CareStep, CaseRecord, Level, Triage, TriageLevel } from './data'
 
 export const RED_FLAGS =
   /chest pain|shortness of breath|short of breath|trouble breathing|can.?t breathe|cannot breathe|severe bleeding|bleeding (a lot|badly|heavily)|cough(ing)? (up )?blood|blood in (my )?cough|stroke|face droop|slurred|weak(ness)? on one side|self.?harm|suicid|kill myself|end my life/i
@@ -122,5 +122,48 @@ export function buildUnsure(complaint: string, answers: string[]): Triage {
     recommended: ['lekki-family'],
     recommendedCare: GP_CARE,
     complaint,
+  }
+}
+
+/* Generic care rows per level, used when reopening a saved check */
+export function careForLevel(level: TriageLevel): CareStep[] {
+  if (level === 'urgent') {
+    return [
+      { icon: 'calendar', label: 'Book the earliest slot today' },
+      { icon: 'clock', label: 'If nothing is free, walk in to urgent care' },
+      { icon: 'pill', label: 'Take only medicines you have used before' },
+    ]
+  }
+  if (level === 'soon') {
+    return [
+      { icon: 'calendar', label: 'Book a visit within three days' },
+      { icon: 'thermometer', label: 'Track your temperature twice a day' },
+      { icon: 'droplet', label: 'Drink water and rest' },
+    ]
+  }
+  if (level === 'unsure') {
+    return [
+      { icon: 'stethoscope', label: 'Speak to a GP' },
+      { icon: 'calendar', label: 'Book a visit this week' },
+    ]
+  }
+  return [
+    { icon: 'leaf', label: 'Rest and drink water' },
+    { icon: 'thermometer', label: 'Watch the symptom for three days' },
+    { icon: 'calendar', label: 'Book a visit if it lasts past three days' },
+  ]
+}
+
+/* Rebuild a viewable triage from a saved check */
+export function triageFromCase(c: CaseRecord): Triage {
+  return {
+    level: c.level,
+    headline: c.headline,
+    reason: c.reason,
+    answers: c.answers,
+    care: careForLevel(c.level),
+    recommended: ['lekki-family'],
+    recommendedCare: GP_CARE,
+    complaint: c.complaint,
   }
 }

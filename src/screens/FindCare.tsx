@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { MapPin } from 'lucide-react'
 import { useApp } from '../store'
 import { ClinicCard } from '../components'
@@ -16,8 +16,11 @@ const FILTERS: { id: 'all' | Specialty; label: string }[] = [
   { id: 'internal', label: 'Internal medicine' },
 ]
 
+const VALID_SPECS: readonly string[] = ['general', 'paediatrics', 'dermatology', 'ent', 'internal']
+
 export function FindCare() {
   const location = useLocation()
+  const [params] = useSearchParams()
   const { triage } = useApp()
   const [query, setQuery] = useState('')
   const [spec, setSpec] = useState<'all' | Specialty>('all')
@@ -28,6 +31,11 @@ export function FindCare() {
     const t = window.setTimeout(() => setLoading(false), 700)
     return () => window.clearTimeout(t)
   }, [])
+
+  useEffect(() => {
+    const specParam = params.get('specialty')
+    if (specParam && VALID_SPECS.includes(specParam)) setSpec(specParam as Specialty)
+  }, [params])
 
   useEffect(() => {
     if ((location.state as { clear?: boolean } | null)?.clear) {
