@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Appointment, CaseRecord, HealthDetails, Notif, Reminder, Session, Triage, TriageSummary, ApptStatus } from './data'
 import type { Intake } from './sola'
+import { triageFromCase } from './sola'
 import { addDays, isoDate } from './lib'
 
 export interface Toast {
@@ -59,6 +60,7 @@ interface StoreValue {
   addAppointment: (a: Appointment) => void
   updateAppointment: (id: string, patch: Partial<Appointment>) => void
   addCase: (c: CaseRecord) => void
+  deleteCase: (id: string) => void
   setTriage: (t: Triage | null) => void
   approveSummary: (s: TriageSummary) => void
   setRowStatus: (id: string, status: ApptStatus) => void
@@ -71,14 +73,15 @@ interface StoreValue {
 
 const StoreContext = createContext<StoreValue | null>(null)
 
-const KEY = 'wellspot_state_v3'
+const KEY = 'wellspot_state_v4'
 
 const KEMI: Session = { name: 'Kemi Balogun', email: 'kemi.balogun@example.com', phone: '0801 234 5678', side: 'patient' }
 const KEMI_HEALTH: HealthDetails = { age: '31', sex: 'Female', location: 'Lekki, Lagos', conditions: [], allergies: [], medicines: [] }
 const CLINIC_USER: Session = { name: 'Dr Tunde Bello', email: 'tunde.bello@lekki-family.ng', phone: '0802 345 6789', side: 'clinic' }
 
 function seedAppointments(): Appointment[] {
-  const past = isoDate(addDays(new Date(), -12))
+  const past1 = isoDate(addDays(new Date(), -12))
+  const past2 = isoDate(addDays(new Date(), -40))
   return [
     {
       id: 'kemi-430',
@@ -91,18 +94,34 @@ function seedAppointments(): Appointment[] {
       status: 'booked',
       reminder: false,
       createdAt: Date.now(),
+      payment: 'at_clinic',
+      shared: true,
     },
     {
       id: 'seed-past-1',
       clinicId: 'lekki-family',
       doctor: 'Dr Amaka Eze',
-      date: past,
+      date: past1,
       time: '9:30 am',
       reason: 'Malaria test',
       price: 15000,
       status: 'completed',
       reminder: false,
       createdAt: Date.now(),
+      payment: 'paid',
+    },
+    {
+      id: 'seed-past-2',
+      clinicId: 'ikoyi-medical',
+      doctor: 'Dr Rita Okafor',
+      date: past2,
+      time: '11:00 am',
+      reason: 'Annual check-up',
+      price: 20000,
+      status: 'completed',
+      reminder: false,
+      createdAt: Date.now(),
+      payment: 'paid',
     },
   ]
 }
@@ -110,8 +129,12 @@ function seedAppointments(): Appointment[] {
 function seedCases(): CaseRecord[] {
   const today = new Date()
   today.setHours(9, 5, 0, 0)
-  const earlier = addDays(new Date(), -3)
-  earlier.setHours(14, 0, 0, 0)
+  const d3 = addDays(new Date(), -3)
+  d3.setHours(14, 0, 0, 0)
+  const d21 = addDays(new Date(), -21)
+  d21.setHours(20, 15, 0, 0)
+  const d35 = addDays(new Date(), -35)
+  d35.setHours(10, 40, 0, 0)
   return [
     {
       id: 'case-1',
@@ -124,14 +147,37 @@ function seedCases(): CaseRecord[] {
     },
     {
       id: 'case-2',
-      createdAt: earlier.getTime(),
+      createdAt: d3.getTime(),
       level: 'self',
       complaint: 'Sore throat and runny nose for 3 days',
       headline: 'You can manage this at home.',
       reason: 'Rest and fluids should clear a sore throat and runny nose within three days.',
       answers: ['No', 'No', '4 of 10'],
     },
+    {
+      id: 'case-3',
+      createdAt: d21.getTime(),
+      level: 'emergency',
+      complaint: 'Chest pain and shortness of breath',
+      headline: 'Get emergency help now.',
+      reason: 'Chest pain with shortness of breath can be a sign of something serious.',
+      answers: ['Crushing pain', 'Sweating', 'Left arm', '10 of 10'],
+    },
+    {
+      id: 'case-4',
+      createdAt: d35.getTime(),
+      level: 'soon',
+      complaint: 'Ear pain for 4 days',
+      headline: 'Book a visit in the next few days.',
+      reason: 'Ear pain for 4 days should be checked within a few days.',
+      answers: ['Getting worse', 'No discharge', '5 of 10'],
+    },
   ]
+}
+
+function seedSummary(): TriageSummary {
+  const t = triageFromCase(seedCases()[0])
+  return { level: 'urgent', complaint: t.complaint, answers: t.answers, care: t.care, approvedAt: Date.now() }
 }
 
 function seedReminders(): Reminder[] {
@@ -186,7 +232,7 @@ export function StoreProvider({ children, initialSession }: { children: ReactNod
   const [reminders, setReminders] = useState<Reminder[]>(initial.reminders ?? seedReminders())
   const [notifications, setNotifications] = useState<Notif[]>(initial.notifications ?? seedNotifications())
   const [triage, setTriageState] = useState<Triage | null>(null)
-  const [approvedSummary, setApprovedSummary] = useState<TriageSummary | null>(initial.approvedSummary ?? null)
+  const [approvedSummary, setApprovedSummary] = useState<TriageSummary | null>(initial.approvedSummary ?? seedSummary())
   const [intake, setIntake] = useState<Intake>({ who: 'me', age: '', sex: '', text: '', zones: [], durationId: '' })
   const [booking, setBooking] = useState<BookingDraft | null>(null)
   const [rowStatus, setRowStatusState] = useState<Record<string, ApptStatus>>(initial.rowStatus ?? {})
@@ -352,6 +398,7 @@ export function StoreProvider({ children, initialSession }: { children: ReactNod
       addAppointment: (a) => setAppointments((list) => [a, ...list]),
       updateAppointment: (id, patch) => setAppointments((list) => list.map((a) => (a.id === id ? { ...a, ...patch } : a))),
       addCase: (c) => setCases((list) => [c, ...list]),
+      deleteCase: (id) => setCases((list) => list.filter((c) => c.id !== id)),
       setTriage: (t) => setTriageState(t),
       approveSummary: (s) => setApprovedSummary(s),
       setRowStatus: (id, status) => setRowStatusState((r) => ({ ...r, [id]: status })),

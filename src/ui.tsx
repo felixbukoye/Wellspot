@@ -153,13 +153,13 @@ export function UrgencyBadge({ level }: { level: Level }) {
   )
 }
 
-export function StatusBadge({ status }: { status: ApptStatus }) {
+export function StatusBadge({ status, label }: { status: ApptStatus; label?: string }) {
   const s = STATUS[status]
   const Icon = s.icon
   return (
     <span className={cn('inline-flex items-center gap-1.5 h-7 px-3 rounded-full caption font-medium', s.cls)}>
       <Icon size={14} strokeWidth={1.75} />
-      {s.label}
+      {label ?? s.label}
     </span>
   )
 }

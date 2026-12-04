@@ -134,7 +134,7 @@ export function BookedSuccess() {
         />
       </div>
 
-      <Link to={`/app/appointments?visit=${appt.id}`} className="btn btn-primary w-full mt-6">
+      <Link to={`/app/appointments/${appt.id}`} className="btn btn-primary w-full mt-6">
         View appointment
       </Link>
       <Link to="/app" className="btn btn-ghost mt-2">

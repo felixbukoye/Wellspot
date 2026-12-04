@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Stethoscope, ThumbsDown, ThumbsUp } from 'lucide-react'
 import { useApp } from '../store'
 import { explainFor } from '../sola'
@@ -11,12 +11,14 @@ import type { Triage } from '../data'
 export function TriageResult() {
   const { triage } = useApp()
   const navigate = useNavigate()
+  const location = useLocation()
+  const readOnly = (location.state as { from?: string } | null)?.from === 'history'
   const [explainOpen, setExplainOpen] = useState(false)
 
   if (!triage) return <Navigate to="/app/check" replace />
-  if (triage.level === 'emergency') return <Navigate to="/app/emergency" replace />
-  if (triage.level === 'self') return <SelfCareGuidance triage={triage} />
-  if (triage.level === 'unsure') return <UnsureResult triage={triage} />
+  if (triage.level === 'emergency' && !readOnly) return <Navigate to="/app/emergency" replace />
+  if (triage.level === 'self') return <SelfCareGuidance triage={triage} readOnly={readOnly} />
+  if (triage.level === 'unsure') return <UnsureResult triage={triage} readOnly={readOnly} />
 
   const l = LEVELS[triage.level]
   const canBook = triage.level === 'urgent' || triage.level === 'soon'
@@ -42,40 +44,57 @@ export function TriageResult() {
           </p>
 
           <div className="flex flex-wrap gap-3">
-            {canBook && (
-              <Button variant="primary" onClick={() => navigate('/app/care')}>
-                Book appointment
-              </Button>
+            {readOnly ? (
+              <>
+                <Button variant="secondary" onClick={() => setExplainOpen(true)}>
+                  Explain this result
+                </Button>
+                <Button variant="ghost" onClick={() => navigate('/app/history')}>
+                  Back to history
+                </Button>
+              </>
+            ) : (
+              <>
+                {canBook && (
+                  <Button variant="primary" onClick={() => navigate('/app/care')}>
+                    Book appointment
+                  </Button>
+                )}
+                <Button variant={canBook ? 'secondary' : 'primary'} onClick={() => navigate('/app/care')}>
+                  Find care
+                </Button>
+                <button type="button" className="btn btn-ghost" onClick={() => setExplainOpen(true)}>
+                  Explain this result
+                </button>
+              </>
             )}
-            <Button variant={canBook ? 'secondary' : 'primary'} onClick={() => navigate('/app/care')}>
-              Find care
-            </Button>
-            <button type="button" className="btn btn-ghost" onClick={() => setExplainOpen(true)}>
-              Explain this result
-            </button>
           </div>
 
-          <button type="button" className="btn btn-compact btn-ghost self-start" onClick={() => navigate('/app/how-sola-works')}>
-            How Sola works
-          </button>
+          {!readOnly && (
+            <button type="button" className="btn btn-compact btn-ghost self-start" onClick={() => navigate('/app/how-sola-works')}>
+              How Sola works
+            </button>
+          )}
 
           <Disclaimer />
         </div>
 
-        <div className="md:col-span-5">
-          <div className="card p-5">
-            <div className="flex items-center gap-3">
-              <span className="w-10 h-10 rounded-full bg-indigo-50 grid place-items-center text-indigo-600 flex-none" aria-hidden>
-                <Stethoscope size={20} strokeWidth={1.75} />
-              </span>
-              <div>
-                <p className="label">Share with a clinic?</p>
-                <p className="caption text-ink-500 mt-0.5">You approve the summary before it is sent.</p>
+        {!readOnly && (
+          <div className="md:col-span-5">
+            <div className="card p-5">
+              <div className="flex items-center gap-3">
+                <span className="w-10 h-10 rounded-full bg-indigo-50 grid place-items-center text-indigo-600 flex-none" aria-hidden>
+                  <Stethoscope size={20} strokeWidth={1.75} />
+                </span>
+                <div>
+                  <p className="label">Share with a clinic?</p>
+                  <p className="caption text-ink-500 mt-0.5">You approve the summary before it is sent.</p>
+                </div>
               </div>
+              <p className="caption text-ink-600 mt-4">Booking at Lekki Family Clinic shares it with your visit.</p>
             </div>
-            <p className="caption text-ink-600 mt-4">Booking at Lekki Family Clinic shares it with your visit.</p>
           </div>
-        </div>
+        )}
       </div>
 
       <ExplainPanel open={explainOpen} onClose={() => setExplainOpen(false)} triage={triage} />
@@ -83,19 +102,27 @@ export function TriageResult() {
   )
 }
 
-function UnsureResult({ triage }: { triage: Triage }) {
+function UnsureResult({ triage, readOnly }: { triage: Triage; readOnly?: boolean }) {
   const navigate = useNavigate()
   return (
     <div className="flex flex-col gap-5 max-w-[640px]">
       <EmergencyBanner />
       <TriageResultCard level="unsure" headline={triage.headline} reason={triage.reason} answers={triage.answers} care={triage.care} date={triage.date} />
       <div className="flex flex-wrap gap-3">
-        <Button variant="primary" onClick={() => navigate('/app/care')}>
-          Find care
-        </Button>
-        <Button variant="ghost" onClick={() => navigate('/app')}>
-          Back to home
-        </Button>
+        {readOnly ? (
+          <Button variant="ghost" onClick={() => navigate('/app/history')}>
+            Back to history
+          </Button>
+        ) : (
+          <>
+            <Button variant="primary" onClick={() => navigate('/app/care')}>
+              Find care
+            </Button>
+            <Button variant="ghost" onClick={() => navigate('/app')}>
+              Back to home
+            </Button>
+          </>
+        )}
       </div>
       <Disclaimer />
     </div>
@@ -103,7 +130,7 @@ function UnsureResult({ triage }: { triage: Triage }) {
 }
 
 /* S10 Self-care guidance */
-function SelfCareGuidance({ triage }: { triage: Triage }) {
+function SelfCareGuidance({ triage, readOnly }: { triage: Triage; readOnly?: boolean }) {
   const navigate = useNavigate()
   const { addReminder, pushToast } = useApp()
   const [recheck, setRecheck] = useState<'24' | '48'>('24')
@@ -178,12 +205,20 @@ function SelfCareGuidance({ triage }: { triage: Triage }) {
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <Button variant="primary" onClick={() => navigate('/app/care')}>
-          Book anyway
-        </Button>
-        <Button variant="ghost" onClick={() => navigate('/app')}>
-          Back to home
-        </Button>
+        {readOnly ? (
+          <Button variant="ghost" onClick={() => navigate('/app/history')}>
+            Back to history
+          </Button>
+        ) : (
+          <>
+            <Button variant="primary" onClick={() => navigate('/app/care')}>
+              Book anyway
+            </Button>
+            <Button variant="ghost" onClick={() => navigate('/app')}>
+              Back to home
+            </Button>
+          </>
+        )}
       </div>
 
       <Disclaimer />
