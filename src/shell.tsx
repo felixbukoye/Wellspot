@@ -10,7 +10,6 @@ import {
   CalendarRange,
   CheckCheck,
   FileText,
-  History as HistoryIcon,
   Home,
   LayoutDashboard,
   LogOut,
@@ -24,13 +23,6 @@ import { Logo, SidePanel as Sheet, Toasts, SPRING, Input, useMediaQuery, todayLo
 import { HealthDetailsSheet } from './screens/HealthDetails'
 import { cn } from './lib'
 import type { Notif } from './data'
-
-const HOME_TILES: { to: string; label: string; icon: LucideIcon }[] = [
-  { to: '/app/check', label: 'Check symptoms', icon: Stethoscope },
-  { to: '/app/care', label: 'Find care', icon: MapPin },
-  { to: '/app/appointments', label: 'Appointments', icon: CalendarDays },
-  { to: '/app/history', label: 'History', icon: HistoryIcon },
-]
 
 export function initials(name: string) {
   return name
@@ -350,17 +342,15 @@ function MobileHeader({
   onBell,
   onAvatar,
   unread,
-  showTiles = false,
 }: {
   onBell?: () => void
   onAvatar: () => void
   unread?: number
-  showTiles?: boolean
 }) {
   const { session } = useApp()
   if (!session) return null
   return (
-    <div className={cn('grad md:hidden px-4 pt-4', showTiles ? 'pb-24' : 'pb-14')}>
+    <div className="grad md:hidden px-4 pt-4 pb-14">
       <div className="flex items-center gap-3">
         <AvatarButton name={session.name} onClick={onAvatar} light />
         <div className="flex-1 min-w-0">
@@ -378,21 +368,6 @@ function MobileHeader({
           </button>
         )}
       </div>
-      {showTiles && (
-        <div className="flex gap-2 mt-5 overflow-x-auto no-scrollbar">
-          <Link to="/app/profile" aria-label="Profile and settings" className="glass rounded-tile h-14 w-14 shrink-0 grid place-items-center">
-            <span className="w-9 h-9 rounded-full bg-surface grid place-items-center caption font-semibold text-indigo-700">
-              {initials(session.name)}
-            </span>
-          </Link>
-          {HOME_TILES.map((t) => (
-            <Link key={t.to} to={t.to} className="glass rounded-tile py-3 px-3 flex flex-col items-center gap-1.5 text-center shrink-0">
-              <t.icon size={20} strokeWidth={1.75} className="text-white" />
-              <span className="caption text-white leading-4 whitespace-nowrap">{t.label}</span>
-            </Link>
-          ))}
-        </div>
-      )}
     </div>
   )
 }
@@ -424,18 +399,10 @@ export function PatientShell() {
         <div className="hidden md:block grad">
           <div className="mx-auto w-full max-w-[1120px] px-8 pt-6 pb-16">
             <h1 className="h2 text-white">Hi, {session.name.split(' ')[0]}</h1>
-            <div className="flex gap-3 mt-5">
-              {HOME_TILES.map((t) => (
-                <Link key={t.to} to={t.to} className="glass rounded-tile h-14 px-4 flex items-center gap-2.5">
-                  <t.icon size={20} strokeWidth={1.75} className="text-white" />
-                  <span className="label text-white whitespace-nowrap">{t.label}</span>
-                </Link>
-              ))}
-            </div>
           </div>
         </div>
       )}
-      <MobileHeader onBell={() => setBellOpen(true)} onAvatar={() => navigate('/app/profile')} unread={unread} showTiles={isHome} />
+      <MobileHeader onBell={() => setBellOpen(true)} onAvatar={() => navigate('/app/profile')} unread={unread} />
       <main
         className={cn(
           'relative z-10 rounded-t-[32px] px-4 md:px-8 pt-5 md:pt-8 pb-32 md:pb-16 min-h-[60dvh]',
