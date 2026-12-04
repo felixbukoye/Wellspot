@@ -8,6 +8,23 @@ export interface Toast {
   text: string
 }
 
+export interface BookingDraft {
+  clinicId: string
+  doctor: string
+  date: string
+  time: string
+  price: number
+  rescheduleId?: string
+}
+
+export interface BookingMeta {
+  payment: 'paid' | 'at_clinic' | 'pending'
+  notes?: string
+  docs?: string[]
+  shared?: boolean
+  reason?: string
+}
+
 interface StoreValue {
   booted: boolean
   session: Session | null
@@ -21,10 +38,15 @@ interface StoreValue {
   triage: Triage | null
   approvedSummary: TriageSummary | null
   intake: Intake
+  booking: BookingDraft | null
   rowStatus: Record<string, ApptStatus>
   toasts: Toast[]
   updateIntake: (patch: Partial<Intake>) => void
   clearIntake: () => void
+  setBooking: (b: BookingDraft | null) => void
+  bookKemiSlot: (summary: TriageSummary, meta?: BookingMeta) => string
+  bookStandardSlot: (meta: BookingMeta) => string
+  finalizeBooking: (meta: BookingMeta) => string
   signUp: (name: string, email: string, phone: string) => void
   logInDemo: () => void
   enterClinicView: () => void
@@ -39,7 +61,6 @@ interface StoreValue {
   addCase: (c: CaseRecord) => void
   setTriage: (t: Triage | null) => void
   approveSummary: (s: TriageSummary) => void
-  bookKemiSlot: (summary: TriageSummary) => string
   setRowStatus: (id: string, status: ApptStatus) => void
   addReminder: (r: Reminder) => void
   toggleReminder: (id: string) => void
@@ -167,6 +188,7 @@ export function StoreProvider({ children, initialSession }: { children: ReactNod
   const [triage, setTriageState] = useState<Triage | null>(null)
   const [approvedSummary, setApprovedSummary] = useState<TriageSummary | null>(initial.approvedSummary ?? null)
   const [intake, setIntake] = useState<Intake>({ who: 'me', age: '', sex: '', text: '', zones: [], durationId: '' })
+  const [booking, setBooking] = useState<BookingDraft | null>(null)
   const [rowStatus, setRowStatusState] = useState<Record<string, ApptStatus>>(initial.rowStatus ?? {})
   const [toasts, setToasts] = useState<Toast[]>([])
 
@@ -182,6 +204,75 @@ export function StoreProvider({ children, initialSession }: { children: ReactNod
     window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4000)
   }, [])
 
+  function bookKemiSlot(summary: TriageSummary, meta?: BookingMeta): string {
+    const date = isoDate(new Date())
+    const time = '4:30 pm'
+    const payment = meta?.payment ?? 'at_clinic'
+    const shared = meta?.shared ?? true
+    const notes = meta?.notes
+    const docs = meta?.docs
+    let id = 'kemi-430'
+    setAppointments((list) => {
+      const existing = list.find((a) => a.clinicId === 'lekki-family' && a.date === date && a.time === time)
+      if (existing) {
+        id = existing.id
+        return list.map((a) =>
+          a.id === existing.id
+            ? { ...a, reason: meta?.reason || summary.complaint || a.reason, payment, notes, docs, shared }
+            : a,
+        )
+      }
+      return [
+        {
+          id,
+          clinicId: 'lekki-family',
+          doctor: 'Dr Amaka Eze',
+          date,
+          time,
+          reason: meta?.reason || summary.complaint || 'Fever and headache for 2 days',
+          price: 15000,
+          status: 'booked',
+          reminder: false,
+          createdAt: Date.now(),
+          payment,
+          notes,
+          docs,
+          shared,
+        },
+        ...list,
+      ]
+    })
+    setApprovedSummary(summary)
+    return id
+  }
+
+  function bookStandardSlot(meta: BookingMeta): string {
+    const b = booking
+    const id = Math.random().toString(36).slice(2, 10)
+    if (b) {
+      setAppointments((list) => [
+        {
+          id,
+          clinicId: b.clinicId,
+          doctor: b.doctor,
+          date: b.date,
+          time: b.time,
+          reason: meta.reason || 'New problem',
+          price: b.price,
+          status: 'booked',
+          reminder: false,
+          createdAt: Date.now(),
+          payment: meta.payment,
+          notes: meta.notes,
+          docs: meta.docs,
+          shared: false,
+        },
+        ...list,
+      ])
+    }
+    return id
+  }
+
   const value = useMemo<StoreValue>(
     () => ({
       booted,
@@ -196,10 +287,33 @@ export function StoreProvider({ children, initialSession }: { children: ReactNod
       triage,
       approvedSummary,
       intake,
+      booking,
       rowStatus,
       toasts,
       updateIntake: (patch) => setIntake((i) => ({ ...i, ...patch })),
       clearIntake: () => setIntake({ who: 'me', age: '', sex: '', text: '', zones: [], durationId: '' }),
+      setBooking,
+      bookKemiSlot,
+      bookStandardSlot,
+      finalizeBooking: (meta) => {
+        const b = booking
+        const isKemiSlot = Boolean(
+          b && triage && triage.level !== 'unsure' && b.clinicId === 'lekki-family' && b.date === isoDate(new Date()) && b.time === '4:30 pm',
+        )
+        if (isKemiSlot && triage) {
+          return bookKemiSlot(
+            {
+              level: triage.level as 'urgent' | 'soon' | 'self' | 'emergency',
+              complaint: meta.reason || triage.complaint,
+              answers: triage.answers,
+              care: triage.care,
+              approvedAt: Date.now(),
+            },
+            meta,
+          )
+        }
+        return bookStandardSlot(meta)
+      },
       signUp: (name, email, phone) => {
         setSession({ name, email, phone, side: 'patient' })
         setHealthPromptPending(true)
@@ -240,35 +354,6 @@ export function StoreProvider({ children, initialSession }: { children: ReactNod
       addCase: (c) => setCases((list) => [c, ...list]),
       setTriage: (t) => setTriageState(t),
       approveSummary: (s) => setApprovedSummary(s),
-      bookKemiSlot: (summary) => {
-        const date = isoDate(new Date())
-        const time = '4:30 pm'
-        let id = 'kemi-430'
-        setAppointments((list) => {
-          const existing = list.find((a) => a.clinicId === 'lekki-family' && a.date === date && a.time === time)
-          if (existing) {
-            id = existing.id
-            return list
-          }
-          return [
-            {
-              id,
-              clinicId: 'lekki-family',
-              doctor: 'Dr Amaka Eze',
-              date,
-              time,
-              reason: summary.complaint || 'Fever and headache for 2 days',
-              price: 15000,
-              status: 'booked',
-              reminder: false,
-              createdAt: Date.now(),
-            },
-            ...list,
-          ]
-        })
-        setApprovedSummary(summary)
-        return id
-      },
       setRowStatus: (id, status) => setRowStatusState((r) => ({ ...r, [id]: status })),
       addReminder: (r) => setReminders((list) => [r, ...list]),
       toggleReminder: (id) => setReminders((list) => list.map((r) => (r.id === id ? { ...r, on: !r.on } : r))),
@@ -276,7 +361,7 @@ export function StoreProvider({ children, initialSession }: { children: ReactNod
       markAllRead: () => setNotifications((list) => list.map((n) => ({ ...n, read: true }))),
       pushToast,
     }),
-    [booted, session, healthDetails, healthDetailsSeen, healthPromptPending, appointments, cases, reminders, notifications, triage, approvedSummary, rowStatus, toasts, pushToast],
+    [booted, session, healthDetails, healthDetailsSeen, healthPromptPending, appointments, cases, reminders, notifications, triage, approvedSummary, intake, booking, rowStatus, toasts, pushToast],
   )
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

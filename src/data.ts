@@ -19,10 +19,14 @@ export interface Clinic {
   specialistPrice?: number
   specialties: Specialty[]
   walkIn?: boolean
+  hmo?: boolean
+  availableToday?: boolean
   hours: string
   about: string
   services: string[]
+  prices: { label: string; amount: number }[]
   doctors: Doctor[]
+  mapPos: { x: number; y: number }
 }
 
 export interface Hospital {
@@ -44,6 +48,10 @@ export interface Appointment {
   status: ApptStatus
   reminder: boolean
   createdAt: number
+  payment?: 'paid' | 'at_clinic' | 'pending'
+  notes?: string
+  docs?: string[]
+  shared?: boolean
 }
 
 export interface CaseRecord {
@@ -147,14 +155,23 @@ export const CLINICS: Clinic[] = [
     price: 15000,
     specialistPrice: 25000,
     specialties: ['general', 'paediatrics'],
+    hmo: true,
+    availableToday: true,
     hours: 'Open until 8:00 pm',
     about: 'Everyday care for adults and children. Book ahead or walk in during opening hours.',
     services: ['GP consultation', 'Paediatrics', 'Vaccination', 'Lab tests', 'Wound care'],
+    prices: [
+      { label: 'GP consultation', amount: 15000 },
+      { label: 'Specialist consultation', amount: 25000 },
+      { label: 'Lab tests', amount: 8000 },
+      { label: 'Vaccination', amount: 10000 },
+    ],
     doctors: [
       { name: 'Dr Amaka Eze', role: 'GP' },
       { name: 'Dr Tunde Bello', role: 'GP and manager' },
       { name: 'Dr Funmi Adeoye', role: 'Paediatrics', specialist: true },
     ],
+    mapPos: { x: 46, y: 38 },
   },
   {
     id: 'ikoyi-medical',
@@ -165,13 +182,20 @@ export const CLINICS: Clinic[] = [
     price: 20000,
     specialistPrice: 35000,
     specialties: ['general', 'dermatology'],
+    hmo: true,
     hours: 'Open until 7:00 pm',
     about: 'GP care and dermatology in a quiet practice. Book ahead for evening slots.',
     services: ['GP consultation', 'Dermatology', 'Skin screening', 'Pharmacy'],
+    prices: [
+      { label: 'GP consultation', amount: 20000 },
+      { label: 'Specialist consultation', amount: 35000 },
+      { label: 'Skin screening', amount: 15000 },
+    ],
     doctors: [
       { name: 'Dr Rita Okafor', role: 'GP' },
       { name: 'Dr Bola Adefarasin', role: 'Dermatologist', specialist: true },
     ],
+    mapPos: { x: 62, y: 56 },
   },
   {
     id: 'ajah-wellness',
@@ -181,13 +205,20 @@ export const CLINICS: Clinic[] = [
     distanceMin: 25,
     price: 18000,
     specialties: ['general', 'ent'],
+    availableToday: true,
     hours: 'Open until 10:00 pm',
     about: 'GP and ENT care with a lab and pharmacy on site.',
     services: ['GP consultation', 'ENT care', 'Lab tests', 'Pharmacy'],
+    prices: [
+      { label: 'GP consultation', amount: 18000 },
+      { label: 'Specialist consultation', amount: 28000 },
+      { label: 'Lab tests', amount: 7000 },
+    ],
     doctors: [
       { name: 'Dr Grace Uche', role: 'GP' },
       { name: 'Dr Kunle Shonibare', role: 'ENT specialist', specialist: true },
     ],
+    mapPos: { x: 38, y: 16 },
   },
   {
     id: 'yaba-care',
@@ -200,10 +231,16 @@ export const CLINICS: Clinic[] = [
     hours: 'Open until 6:00 pm',
     about: 'General and internal medicine appointments with same day lab results.',
     services: ['GP consultation', 'Internal medicine', 'Lab tests', 'Pharmacy'],
+    prices: [
+      { label: 'GP consultation', amount: 12000 },
+      { label: 'Specialist consultation', amount: 22000 },
+      { label: 'Lab tests', amount: 6000 },
+    ],
     doctors: [
       { name: 'Dr Sola Adeyemi', role: 'GP' },
       { name: 'Dr Chidi Nwosu', role: 'Internal medicine' },
     ],
+    mapPos: { x: 66, y: 80 },
   },
   {
     id: 'surulere-community',
@@ -213,16 +250,42 @@ export const CLINICS: Clinic[] = [
     distanceMin: 40,
     price: 8000,
     walkIn: true,
+    availableToday: true,
     specialties: ['general'],
     hours: 'Open until 9:00 pm',
     about: 'Low cost GP care. Walk-ins welcome every day.',
     services: ['GP consultation', 'Walk-in care', 'First aid', 'Referrals'],
+    prices: [
+      { label: 'GP consultation', amount: 8000 },
+      { label: 'First aid', amount: 5000 },
+      { label: 'Lab tests', amount: 5000 },
+    ],
     doctors: [{ name: 'Dr Nnamdi Ibe', role: 'GP' }],
+    mapPos: { x: 22, y: 74 },
   },
 ]
 
 export function clinicById(id: string) {
   return CLINICS.find((c) => c.id === id)
+}
+
+export const CLINIC_AREAS = ['Lekki Phase 1', 'Ikoyi', 'Ajah', 'Yaba', 'Surulere']
+
+export function weekHoursFor(c: Clinic): { day: string; time: string }[] {
+  if (c.walkIn) {
+    return [
+      { day: 'Monday to Friday', time: '7:00 am to 9:00 pm' },
+      { day: 'Saturday', time: '8:00 am to 9:00 pm' },
+      { day: 'Sunday', time: '9:00 am to 6:00 pm' },
+    ].map((r) => r)
+  }
+  const close = c.hours.replace('Open until ', '')
+  const open = c.id === 'ajah-wellness' ? '8:00 am' : '8:00 am'
+  return [
+    { day: 'Monday to Friday', time: `${open} to ${close}` },
+    { day: 'Saturday', time: `9:00 am to ${close === '8:00 pm' ? '6:00 pm' : close}` },
+    { day: 'Sunday', time: 'Closed' },
+  ]
 }
 
 export const EMERGENCY_HOSPITALS: Hospital[] = [

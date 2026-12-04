@@ -137,11 +137,13 @@ export function SlotGrid({
   date,
   value,
   onChange,
+  highlight,
 }: {
   clinicId: string
   date: string
   value: string
   onChange: (t: string) => void
+  highlight?: string[]
 }) {
   const { appointments } = useApp()
   const booked = appointments
@@ -152,6 +154,7 @@ export function SlotGrid({
       {SLOT_TIMES.map((t) => {
         const taken = slotTaken(clinicId, date, t) || slotPast(date, t) || booked.includes(t)
         const sel = value === t
+        const lit = !taken && highlight?.includes(t)
         return (
           <button
             key={t}
@@ -162,8 +165,9 @@ export function SlotGrid({
             className={cn(
               'min-h-11 rounded-full caption tnum flex flex-col items-center justify-center py-1 px-2 transition-colors',
               sel ? 'bg-indigo-600 text-white label' : '',
-              !sel && taken && 'bg-surface-soft text-ink-500 cursor-not-allowed',
-              !sel && !taken && 'bg-surface-soft text-ink-600 hover:bg-indigo-50',
+              lit && 'bg-indigo-100 text-indigo-900 ring-2 ring-indigo-600',
+              !sel && !lit && taken && 'bg-surface-soft text-ink-500 cursor-not-allowed',
+              !sel && !lit && !taken && 'bg-surface-soft text-ink-600 hover:bg-indigo-50',
             )}
           >
             <span className={cn(taken && 'line-through')}>{t}</span>

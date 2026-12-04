@@ -28,7 +28,10 @@ const specs: Spec[] = [
   { path: '/app', signedIn: true, mustInclude: ['Kemi', 'Lekki Family Clinic', 'Dr Amaka Eze', '4:30 pm', 'Recent checks', 'Fever and headache for 2 days', 'Urgent'] },
   { path: '/app?state=new', signedIn: true, mustInclude: ['No checks yet'], mustNotInclude: ['Dr Amaka Eze', 'See all'] },
   { path: '/app/history', signedIn: true, mustInclude: ['History', 'Sore throat and runny nose for 3 days', 'Urgent'] },
-  { path: '/app/care?specialty=ent', signedIn: true, mustInclude: ['Find care', 'ENT'] },
+  { path: '/app/care?specialty=ent', signedIn: true, mustInclude: ['Find care', 'Specialty', 'Area', 'Available today', 'Price', 'HMO'] },
+  { path: '/app/care/lekki-family', signedIn: true, mustInclude: ['Lekki Family Clinic', 'About', 'Services and prices', 'Opening hours', 'Book now', '₦15,000'] },
+  { path: '/app/care/lekki-family/book', signedIn: true, mustInclude: ['Book appointment', 'Dr Amaka Eze', 'In person visit', 'Continue'] },
+  { path: '/app/booked/kemi-430', signedIn: true, mustInclude: ['You’re booked', 'Lekki Family Clinic', 'Dr Amaka Eze', '₦15,000', 'Pay at clinic', 'What to bring', 'Remind me 1 hour before', 'View appointment'] },
 ]
 
 let failed = false
