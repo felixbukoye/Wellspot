@@ -153,13 +153,13 @@ export function UrgencyBadge({ level }: { level: Level }) {
   )
 }
 
-export function StatusBadge({ status }: { status: ApptStatus }) {
+export function StatusBadge({ status, label }: { status: ApptStatus; label?: string }) {
   const s = STATUS[status]
   const Icon = s.icon
   return (
     <span className={cn('inline-flex items-center gap-1.5 h-7 px-3 rounded-full caption font-medium', s.cls)}>
       <Icon size={14} strokeWidth={1.75} />
-      {s.label}
+      {label ?? s.label}
     </span>
   )
 }
@@ -496,12 +496,12 @@ export function ClinicCardSkeleton() {
   )
 }
 
-export function EmptyState({ object, title, body, action }: { object: string; title: string; body: string; action?: ReactNode }) {
+export function EmptyState({ object, title, body, action }: { object: string; title: string; body?: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center text-center py-10 px-4">
       <Object3D name={object} size={140} />
       <h3 className="h3 mt-4">{title}</h3>
-      <p className="body text-ink-600 mt-1 max-w-[36ch]">{body}</p>
+      {body && <p className="body text-ink-600 mt-1 max-w-[36ch]">{body}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   )

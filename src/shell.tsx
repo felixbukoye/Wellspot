@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   AlarmClock,
@@ -20,7 +20,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useApp } from './store'
-import { Logo, SidePanel as Sheet, Toasts, SPRING, Input, useMediaQuery } from './ui'
+import { Logo, SidePanel as Sheet, Toasts, SPRING, Input, useMediaQuery, todayLong } from './ui'
 import { HealthDetailsSheet } from './screens/HealthDetails'
 import { cn } from './lib'
 import type { Notif } from './data'
@@ -112,7 +112,7 @@ export function FloatingNav({ items }: { items: { to: string; label: string; ico
 }
 
 /* ClinicSidebar: desktop clinic, 240px */
-export function ClinicSidebar({ onAvatar }: { onAvatar: () => void }) {
+export function ClinicSidebar() {
   const { session } = useApp()
   if (!session) return null
   return (
@@ -138,18 +138,9 @@ export function ClinicSidebar({ onAvatar }: { onAvatar: () => void }) {
           </NavLink>
         ))}
       </nav>
-      <div className="mt-auto px-1 pb-1">
-        <button
-          type="button"
-          onClick={onAvatar}
-          className="flex items-center gap-3 w-full h-11 rounded-full hover:bg-indigo-50 px-2 transition-colors"
-          aria-label="Account menu"
-        >
-          <span className="w-9 h-9 rounded-full bg-indigo-100 grid place-items-center caption font-semibold text-indigo-900 flex-none">
-            {initials(session.name)}
-          </span>
-          <span className="label truncate">{session.name}</span>
-        </button>
+      <div className="mt-auto px-2 pb-1">
+        <p className="label truncate">Lekki Family Clinic</p>
+        <p className="caption text-ink-500 mt-0.5">Wellspot for clinics</p>
       </div>
     </aside>
   )
@@ -403,6 +394,7 @@ function MobileHeader({
 
 export function PatientShell() {
   const { session, booted, notifications, healthPromptPending, clearHealthPrompt } = useApp()
+  const navigate = useNavigate()
   const location = useLocation()
   const isHome = location.pathname === '/app'
   const [avatarOpen, setAvatarOpen] = useState(false)
@@ -452,11 +444,17 @@ export function PatientShell() {
         </div>
       </main>
       <FloatingNav items={MOBILE_PATIENT_ITEMS} />
-      <AvatarMenu open={avatarOpen} onClose={() => setAvatarOpen(false)} onProfile={() => setProfileOpen(true)} />
+      <AvatarMenu
+        open={avatarOpen}
+        onClose={() => setAvatarOpen(false)}
+        onProfile={() => {
+          setAvatarOpen(false)
+          navigate('/app/profile')
+        }}
+      />
       <Sheet open={bellOpen} onClose={() => setBellOpen(false)} title="Notifications">
         <NotificationsBody />
       </Sheet>
-      <ProfileSheet open={profileOpen} onClose={() => setProfileOpen(false)} />
       <HealthDetailsSheet open={healthOpen} onClose={() => setHealthOpen(false)} />
       <Toasts />
     </div>
@@ -467,13 +465,15 @@ export function ClinicShell() {
   const { session, booted, switchSide } = useApp()
   const [avatarOpen, setAvatarOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
-  const desktop = useMediaQuery('(min-width: 768px)')
+  const desktop = useMediaQuery('(min-width: 1280px)')
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
 
   if (!booted) return <div className="min-h-dvh bg-canvas" />
   if (!session) return <Navigate to="/" replace />
   if (session.side !== 'clinic') return <Navigate to="/app" replace />
 
-  if (!desktop) {
+  if (mounted && !desktop) {
     return (
       <div className="min-h-dvh bg-canvas grid place-items-center px-4">
         <div className="card p-8 max-w-[380px] w-full text-center">
@@ -491,13 +491,19 @@ export function ClinicShell() {
   }
 
   return (
-    <div className="min-h-dvh bg-canvas md:flex">
-      <ClinicSidebar onAvatar={() => setAvatarOpen(true)} />
-      <main className="flex-1 bg-canvas px-8 pt-8 pb-16 min-h-dvh">
-        <div className="mx-auto w-full max-w-[1120px]">
-          <Outlet />
-        </div>
-      </main>
+    <div className="min-h-dvh bg-canvas flex">
+      <ClinicSidebar />
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="sticky top-0 z-30 bg-surface border-b border-line h-14 flex items-center justify-between gap-4 px-8">
+          <p className="caption text-ink-500">{todayLong()}</p>
+          <AvatarButton name={session.name} onClick={() => setAvatarOpen(true)} />
+        </header>
+        <main className="flex-1 px-8 pt-8 pb-20 min-w-0">
+          <div className="mx-auto w-full max-w-[1120px]">
+            <Outlet />
+          </div>
+        </main>
+      </div>
       <AvatarMenu open={avatarOpen} onClose={() => setAvatarOpen(false)} onProfile={() => setProfileOpen(true)} />
       <ProfileSheet open={profileOpen} onClose={() => setProfileOpen(false)} />
       <Toasts />

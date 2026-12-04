@@ -1,191 +1,164 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { AlertCircle, Clock, Stethoscope } from 'lucide-react'
 import { useApp } from '../store'
 import { clinicById } from '../data'
-import { Button, Disclaimer, EmergencyBanner, Modal, Stepper } from '../ui'
+import { EmergencyBanner } from '../ui'
+import { BookingStepper, BookingSummary } from '../booking'
 import { DateStrip, SlotGrid } from '../components'
-import { addDays, cn, fmtDate, fmtPrice, isoDate, slotToMin } from '../lib'
-
-const REASONS = ['New problem', 'Follow up', 'Test results', 'Second opinion']
+import { cn, fmtDate, fmtPrice, isoDate, slotToMin, SLOT_TIMES } from '../lib'
 
 export function BookAppointment() {
   const { clinicId } = useParams()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const { appointments, addAppointment, updateAppointment, pushToast, triage, bookKemiSlot } = useApp()
+  const { appointments, setBooking, pushToast, updateAppointment } = useApp()
   const clinic = clinicById(clinicId ?? '')
-  const rescheduleId = params.get('reschedule')
+  const rescheduleId = params.get('reschedule') ?? undefined
   const existing = rescheduleId ? appointments.find((a) => a.id === rescheduleId) : null
 
   const [date, setDate] = useState(existing?.date ?? isoDate(new Date()))
-  const [time, setTime] = useState('')
+  const [time, setTime] = useState(existing?.time ?? (clinic?.id === 'lekki-family' ? '4:30 pm' : ''))
   const [doctor, setDoctor] = useState(existing?.doctor ?? clinic?.doctors[0]?.name ?? '')
-  const [reason, setReason] = useState(existing?.reason ?? '')
-  const [calendarOpen, setCalendarOpen] = useState(false)
+  const [takenAlert, setTakenAlert] = useState(false)
+  const [highlight, setHighlight] = useState<string[]>([])
 
   if (!clinic) return <Navigate to="/app/care" replace />
 
   const chosen = clinic.doctors.find((d) => d.name === doctor) ?? clinic.doctors[0]
   const price = chosen?.specialist && clinic.specialistPrice ? clinic.specialistPrice : clinic.price
-  const step = time ? 3 : 2
-  const monthLabel = new Date(date).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+  const demoTaken = params.get('state') === 'slot-taken'
 
-  function confirm() {
+  const nextThree = useMemo(() => {
+    const rest = SLOT_TIMES.filter((t) => slotToMin(t) > slotToMin(time))
+      .filter((t) => !appointments.some((a) => a.clinicId === clinic.id && a.date === date && a.time === t))
+    return rest.slice(0, 3)
+  }, [time, date, clinic.id, appointments])
+
+  function goNext() {
     if (!time) return
+    if (demoTaken) {
+      setTakenAlert(true)
+      setHighlight(nextThree)
+      return
+    }
     if (existing) {
-      updateAppointment(existing.id, { date, time, doctor, reason: reason || existing.reason, price })
+      updateAppointment(existing.id, { date, time, doctor })
       pushToast('Visit moved')
       navigate('/app/appointments')
       return
     }
-    /* Booking Kemi's today 4:30 pm slot after a check attaches the approved triage summary for the clinic side */
-    const isKemiSlot = clinic!.id === 'lekki-family' && date === isoDate(new Date()) && time === '4:30 pm' && triage && triage.level !== 'unsure'
-    if (isKemiSlot) {
-      const id = bookKemiSlot({
-        level: triage!.level as 'urgent' | 'soon' | 'self' | 'emergency',
-        complaint: triage!.complaint,
-        answers: triage!.answers,
-        care: triage!.care,
-        approvedAt: Date.now(),
-      })
-      navigate(`/app/booked/${id}`)
-      return
-    }
-    const id = Math.random().toString(36).slice(2, 10)
-    addAppointment({
-      id,
-      clinicId: clinic!.id,
-      doctor,
-      date,
-      time,
-      reason: reason || 'New problem',
-      price,
-      status: 'booked',
-      reminder: false,
-      createdAt: Date.now(),
-    })
-    navigate(`/app/booked/${id}`)
+    setBooking({ clinicId: clinic!.id, doctor, date, time, price })
+    navigate(`/app/care/${clinic!.id}/book/details`)
   }
-
-  const days = Array.from({ length: 28 }, (_, i) => addDays(new Date(), i))
 
   return (
     <div className="flex flex-col gap-5">
       <EmergencyBanner />
-      <div className="flex items-baseline justify-between gap-4">
-        <h1 className="h1">{existing ? 'Reschedule visit' : 'Book appointment'}</h1>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="h1">Book appointment</h1>
         <Link to={`/app/care/${clinic.id}`} className="caption text-indigo-700 hidden md:block">
           Back to clinic
         </Link>
       </div>
 
-      <Stepper step={step} total={3} caption={`Step ${step} of 3`} />
+      <BookingStepper step={1} />
 
-      <div className="card p-5 md:p-6">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="h3">Pick a day</h2>
-          <button type="button" className="btn btn-compact btn-ghost" onClick={() => setCalendarOpen(true)}>
-            Full calendar
-          </button>
+      <div className="grid md:grid-cols-12 gap-5 md:gap-6 items-start">
+        <div className="md:col-span-8 flex flex-col gap-5">
+          <section className="card p-5 md:p-6">
+            <h2 className="h3">Doctor</h2>
+            <div className="flex flex-col gap-2 mt-4" role="radiogroup" aria-label="Choose a doctor">
+              {clinic.doctors.map((d) => {
+                const sel = doctor === d.name
+                return (
+                  <button
+                    key={d.name}
+                    type="button"
+                    role="radio"
+                    aria-checked={sel}
+                    onClick={() => setDoctor(d.name)}
+                    className={cn(
+                      'flex items-center gap-3 p-4 rounded-card border-2 text-left transition-colors',
+                      sel ? 'border-indigo-600 bg-indigo-50' : 'border-transparent bg-surface-soft hover:bg-indigo-50',
+                    )}
+                  >
+                    <span className="w-11 h-11 rounded-full bg-indigo-100 grid place-items-center caption font-semibold text-indigo-900 flex-none" aria-hidden>
+                      {d.name.replace('Dr ', '').split(' ').map((w) => w[0]).join('')}
+                    </span>
+                    <span className="flex-1 min-w-0">
+                      <span className="label block">{d.name}</span>
+                      <span className="caption text-ink-500 block mt-0.5">{d.role}</span>
+                    </span>
+                    <span
+                      className={cn('w-6 h-6 rounded-full border-2 grid place-items-center flex-none', sel ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-line bg-surface')}
+                      aria-hidden
+                    >
+                      {sel && <span className="w-2 h-2 rounded-full bg-white" />}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+
+          <section className="card p-5 md:p-6">
+            <h2 className="h3">Day</h2>
+            <div className="mt-4">
+              <DateStrip value={date} onChange={(iso) => { setDate(iso); setTime(''); setTakenAlert(false); setHighlight([]) }} />
+            </div>
+          </section>
+
+          <section className="card p-5 md:p-6">
+            <h2 className="h3">Time</h2>
+            <p className="caption text-ink-500 tnum mt-1">{fmtDate(date)}</p>
+            {takenAlert && (
+              <div className="flex items-start gap-2 rounded-tile bg-danger-tint p-4 mt-3 anim-fade" role="alert">
+                <AlertCircle size={18} strokeWidth={1.75} className="text-danger flex-none mt-0.5" />
+                <p className="body text-danger-ink">That time was just taken. Here are the nearest options.</p>
+              </div>
+            )}
+            <div className="mt-4">
+              <SlotGrid clinicId={clinic.id} date={date} value={time} onChange={(t) => { setTime(t); setTakenAlert(false); setHighlight([]) }} highlight={highlight} />
+            </div>
+          </section>
+
+          <section className="card p-5 flex items-center gap-3">
+            <span className="w-10 h-10 rounded-tile bg-indigo-50 grid place-items-center text-indigo-600 flex-none" aria-hidden>
+              <Stethoscope size={20} strokeWidth={1.75} />
+            </span>
+            <div className="flex-1">
+              <p className="label">In person visit</p>
+              <p className="caption text-ink-500 mt-0.5">{clinic.area}</p>
+            </div>
+            <span className="chip bg-surface text-ink-600 font-medium cursor-default">
+              <Clock size={14} strokeWidth={1.75} />
+              Fixed
+            </span>
+          </section>
         </div>
-        <div className="mt-4">
-          <DateStrip value={date} onChange={(iso) => { setDate(iso); setTime('') }} />
-        </div>
-      </div>
 
-      <div className="card p-5 md:p-6">
-        <h2 className="h3">Pick a time</h2>
-        <p className="caption text-ink-500 tnum mt-1">{fmtDate(date)}</p>
-        <div className="mt-4">
-          <SlotGrid clinicId={clinic.id} date={date} value={time} onChange={setTime} />
-        </div>
-      </div>
-
-      <div className="card p-5 md:p-6">
-        <h2 className="h3">Doctor</h2>
-        <div className="flex flex-wrap gap-2 mt-4">
-          {clinic.doctors.map((d) => (
-            <button key={d.name} type="button" onClick={() => setDoctor(d.name)} aria-pressed={doctor === d.name} className={cn('chip', doctor === d.name && 'chip-selected')}>
-              {d.name}
-            </button>
-          ))}
-        </div>
-        <p className="caption text-ink-500 mt-2">{chosen?.role}</p>
-      </div>
-
-      <div className="card p-5 md:p-6">
-        <h2 className="h3">Reason</h2>
-        <div className="flex flex-wrap gap-2 mt-4">
-          {REASONS.map((r) => (
-            <button key={r} type="button" onClick={() => setReason(r)} aria-pressed={reason === r} className={cn('chip', reason === r && 'chip-selected')}>
-              {r}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="card p-5 md:p-6">
-        <h2 className="h3">Summary</h2>
-        <div className="mt-4">
-          <SummaryRow label="Clinic" value={clinic.name} />
-          <SummaryRow label="Doctor" value={doctor} />
-          <SummaryRow label="Day" value={fmtDate(date)} />
-          <SummaryRow label="Time" value={time || 'Pick a time'} />
-          <SummaryRow label="Reason" value={reason || 'New problem'} />
-          <SummaryRow label="Price" value={fmtPrice(price)} last />
-        </div>
-        <Button variant="primary" full className="mt-6" disabled={!time} onClick={confirm}>
-          {existing ? 'Confirm new time' : 'Confirm booking'}
-        </Button>
-      </div>
-
-      <Link to={`/app/care/${clinic.id}`} className="btn btn-ghost self-start">
-        Cancel
-      </Link>
-
-      <Disclaimer />
-
-      <Modal open={calendarOpen} onClose={() => setCalendarOpen(false)} title="Full calendar">
-        <p className="caption text-ink-500">{monthLabel}</p>
-        <div className="grid grid-cols-7 gap-1.5 mt-3">
-          {days.map((d) => {
-            const iso = isoDate(d)
-            const sel = iso === date
-            return (
-              <button
-                key={iso}
-                type="button"
-                onClick={() => {
-                  setDate(iso)
-                  setTime('')
-                  setCalendarOpen(false)
-                }}
-                aria-pressed={sel}
-                className={cn(
-                  'h-11 rounded-xl caption tnum transition-colors',
-                  sel ? 'bg-indigo-600 text-white' : 'bg-surface-soft text-ink-600 hover:bg-indigo-50',
-                )}
-              >
-                {d.getDate()}
+        <div className="md:col-span-4 hidden md:block">
+          <div className="md:sticky md:top-24 flex flex-col gap-3">
+            <BookingSummary clinicId={clinic.id} doctor={doctor} date={date} time={time || 'Pick a time'} price={price}>
+              <button type="button" className="btn btn-primary w-full mt-4" disabled={!time} onClick={goNext}>
+                Continue
               </button>
-            )
-          })}
+            </BookingSummary>
+          </div>
         </div>
-      </Modal>
+      </div>
+
+      {/* Mobile bottom bar with price and Continue */}
+      <div className="md:hidden fixed bottom-20 left-4 right-4 z-30 bg-surface rounded-card shadow-e2 p-4 flex items-center gap-3">
+        <div className="flex-1 min-w-0">
+          <p className="label tnum">{fmtPrice(price)}</p>
+          <p className="caption text-ink-500 tnum truncate">{time ? `${fmtDate(date)}, ${time}` : 'Pick a time'}</p>
+        </div>
+        <button type="button" className="btn btn-primary flex-none" disabled={!time} onClick={goNext}>
+          Continue
+        </button>
+      </div>
     </div>
   )
 }
-
-function SummaryRow({ label, value, last }: { label: string; value: string; last?: boolean }) {
-  return (
-    <div className={cn('flex items-center justify-between py-3', !last && 'border-b border-line')}>
-      <span className="caption text-ink-500">{label}</span>
-      <span className="label text-right tnum">{value}</span>
-    </div>
-  )
-}
-
-function slotOrder(t: string) {
-  return slotToMin(t)
-}
-void slotOrder

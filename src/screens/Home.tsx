@@ -154,7 +154,7 @@ function UpcomingCard({ appt, className }: { appt: Appointment; className?: stri
   return (
     <button
       type="button"
-      onClick={() => navigate(`/app/appointments?visit=${appt.id}`)}
+      onClick={() => navigate(`/app/appointments/${appt.id}`)}
       className={cn('w-full bg-surface rounded-card p-4 md:p-5 flex items-center gap-3 text-left shadow-e2', className)}
     >
       <span className="flex-1 min-w-0">
