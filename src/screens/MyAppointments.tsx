@@ -104,7 +104,7 @@ export function MyAppointments() {
                   <div className="relative z-10 flex flex-wrap gap-2 mt-4">
                     <button
                       type="button"
-                      className="btn btn-secondary"
+                      className="btn btn-primary"
                       onClick={() => navigate(a.status === 'booked' ? `/app/care/${a.clinicId}/book?reschedule=${a.id}` : `/app/care/${a.clinicId}/book`)}
                     >
                       Reschedule
