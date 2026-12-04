@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { FileText, Sparkles, Trash2, UploadCloud } from 'lucide-react'
+import { ArrowLeft, FileText, Sparkles, Trash2, UploadCloud } from 'lucide-react'
 import { useApp } from '../store'
 import { clinicById } from '../data'
 import { Button, Disclaimer, EmergencyBanner, SidePanel, Switch } from '../ui'
@@ -51,11 +51,11 @@ export function BookDetails() {
   return (
     <div className="flex flex-col gap-5 w-full max-w-full pb-28 md:pb-0">
       <EmergencyBanner />
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="h1">Visit details</h1>
-        <Link to={`/app/care/${clinic.id}/book`} className="caption text-indigo-700 hidden md:block">
-          Back
+      <div className="flex items-center gap-2">
+        <Link to={`/app/care/${clinic.id}/book`} className="icon-btn -ml-2" aria-label="Back to time">
+          <ArrowLeft size={20} strokeWidth={1.75} />
         </Link>
+        <h1 className="h1">Book appointment</h1>
       </div>
 
       <BookingStepper step={2} />
