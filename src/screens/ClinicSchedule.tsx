@@ -183,7 +183,7 @@ export function ClinicSchedule() {
                         aria-label={`Open visit for ${e.patient}, ${e.start}`}
                       >
                         <span className="caption font-medium block truncate">{e.patient}</span>
-                        <span className="caption tnum block truncate opacity-70">{e.start}</span>
+                        <span className="caption tnum block truncate text-indigo-700">{e.start}</span>
                       </button>
                     ) : (
                       <div
@@ -192,7 +192,7 @@ export function ClinicSchedule() {
                         style={{ top, height }}
                       >
                         <span className="caption font-medium block truncate">{e.patient}</span>
-                        <span className="caption tnum block truncate opacity-70">{e.start}</span>
+                        <span className="caption tnum block truncate text-indigo-700">{e.start}</span>
                       </div>
                     )
                   })}

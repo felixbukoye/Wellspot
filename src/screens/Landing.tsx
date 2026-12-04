@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ShieldCheck } from 'lucide-react'
+import { CalendarDays, Heart, ShieldCheck, Stethoscope } from 'lucide-react'
 import { Logo, Modal, Object3D, UrgencyBadge } from '../ui'
 import { ClinicCard, LoginModal, useAuthGo } from '../components'
 import { CLINICS } from '../data'
 import { useApp } from '../store'
 
 const HOW = [
-  { object: 'heart', title: 'Describe', text: 'Type what you feel and how long.' },
-  { object: 'stethoscope', title: 'Answer', text: 'Sola asks short follow up questions.' },
-  { object: 'calendar', title: 'Get a plan', text: 'See your care level and book.' },
+  { icon: Heart, title: 'Describe', text: 'Type what you feel and how long.' },
+  { icon: Stethoscope, title: 'Answer', text: 'Sola asks short follow up questions.' },
+  { icon: CalendarDays, title: 'Get a plan', text: 'See your care level and book.' },
 ]
 
 const FEATURED_IDS = ['lekki-family', 'ikoyi-medical', 'yaba-care']
@@ -34,7 +34,7 @@ export function Landing() {
               <button
                 type="button"
                 onClick={() => setClinicsOpen(true)}
-                className="hidden md:inline-flex h-10 px-4 rounded-full label items-center text-white/90 hover:bg-white/10 transition-colors"
+                className="hidden md:inline-flex h-10 px-4 rounded-full label items-center text-white hover:bg-[rgba(43,34,117,0.28)] transition-colors"
               >
                 For clinics
               </button>
@@ -93,7 +93,9 @@ export function Landing() {
           <div className="grid md:grid-cols-3 gap-3 md:gap-4 mt-6">
             {HOW.map((h) => (
               <div key={h.title} className="card p-6">
-                <Object3D name={h.object} size={96} />
+                <span className="w-12 h-12 rounded-tile bg-indigo-100 grid place-items-center text-indigo-400" aria-hidden>
+                  <h.icon size={24} strokeWidth={1.75} />
+                </span>
                 <h3 className="h3 mt-4">{h.title}</h3>
                 <p className="body text-ink-600 mt-1">{h.text}</p>
               </div>

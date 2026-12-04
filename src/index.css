@@ -207,14 +207,14 @@
   background: var(--color-indigo-50);
 }
 .btn-glass {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(43, 34, 117, 0.18);
   border: 1px solid rgba(255, 255, 255, 0.28);
   color: #fff;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
 .btn-glass:hover {
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(43, 34, 117, 0.28);
 }
 .btn-emergency {
   height: 64px;
@@ -372,7 +372,7 @@ textarea.input {
   background: linear-gradient(180deg, #6d5de8 0%, #4034cc 100%);
 }
 .glass {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(43, 34, 117, 0.18);
   border: 1px solid rgba(255, 255, 255, 0.28);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
