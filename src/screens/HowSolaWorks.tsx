@@ -32,10 +32,16 @@ export function HowSolaWorks() {
   const [category, setCategory] = useState<string | null>(null)
   const [text, setText] = useState('')
 
+  function goBack() {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
+    if (idx > 0) navigate(-1)
+    else navigate('/app')
+  }
+
   return (
     <div className="max-w-[720px] mx-auto flex flex-col gap-5">
       <div className="flex items-center justify-between">
-        <button type="button" onClick={() => navigate(-1)} aria-label="Back" className="icon-btn -ml-2">
+        <button type="button" onClick={goBack} aria-label="Back" className="icon-btn -ml-2">
           <ArrowLeft size={20} strokeWidth={1.75} />
         </button>
       </div>

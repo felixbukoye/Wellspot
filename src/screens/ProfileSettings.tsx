@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, ChevronRight, X } from 'lucide-react'
+import { ArrowLeft, ArrowLeftRight, ChevronRight, LogOut, X } from 'lucide-react'
 import { useApp } from '../store'
 import { Modal, Switch } from '../ui'
 import { cn } from '../lib'
@@ -15,6 +15,24 @@ const SECTIONS = [
 
 type SectionId = (typeof SECTIONS)[number]['id']
 
+function AccountCard() {
+  const { session, switchSide, signOut } = useApp()
+  if (!session) return null
+  return (
+    <section className="card p-2" aria-label="Account">
+      <p className="caption text-ink-500 px-3 pt-2 pb-1">Account</p>
+      <button type="button" className="w-full h-12 px-3 rounded-full label inline-flex items-center gap-3 text-ink-900 hover:bg-indigo-50 transition-colors" onClick={switchSide}>
+        <ArrowLeftRight size={18} strokeWidth={1.75} className="text-indigo-600 flex-none" aria-hidden />
+        Switch to clinic view
+      </button>
+      <button type="button" className="w-full h-12 px-3 rounded-full label inline-flex items-center gap-3 text-danger-ink hover:bg-danger-tint transition-colors" onClick={signOut}>
+        <LogOut size={18} strokeWidth={1.75} className="flex-none" aria-hidden />
+        Sign out
+      </button>
+    </section>
+  )
+}
+
 export function ProfileSettings() {
   const { section } = useParams()
   const active: SectionId = SECTIONS.some((s) => s.id === section) ? (section as SectionId) : 'personal'
@@ -22,30 +40,33 @@ export function ProfileSettings() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center gap-2">
-        <Link to="/app/profile" className="icon-btn md:hidden flex-none" aria-label="Back to settings list">
+        <Link to={section ? '/app/profile' : '/app'} className="icon-btn md:hidden flex-none" aria-label={section ? 'Back to settings list' : 'Back to home'}>
           <ArrowLeft size={20} strokeWidth={1.75} />
         </Link>
         <h1 className="h1">Profile and settings</h1>
       </div>
 
       <div className="grid md:grid-cols-[280px_1fr] gap-5 md:gap-8 items-start">
-        {/* Section list: first screen on mobile, left column on desktop */}
-        <nav aria-label="Settings sections" className={cn('flex flex-col gap-1', section && 'hidden md:flex')}>
-          {SECTIONS.map((s) => (
-            <Link
-              key={s.id}
-              to={s.id === 'personal' ? '/app/profile' : `/app/profile/${s.id}`}
-              aria-current={active === s.id ? 'page' : undefined}
-              className={cn(
-                'h-12 px-4 rounded-full label inline-flex items-center justify-between gap-3 transition-colors',
-                active === s.id ? 'bg-indigo-100 text-indigo-900' : 'text-ink-600 hover:text-ink-900 hover:bg-indigo-50',
-              )}
-            >
-              {s.label}
-              <ChevronRight size={16} strokeWidth={1.75} className="md:hidden text-ink-500" aria-hidden />
-            </Link>
-          ))}
-        </nav>
+        {/* Section list with account actions: first screen on mobile, left column on desktop */}
+        <div className={cn('flex flex-col gap-4', section && 'hidden md:flex')}>
+          <nav aria-label="Settings sections" className="flex flex-col gap-1">
+            {SECTIONS.map((s) => (
+              <Link
+                key={s.id}
+                to={s.id === 'personal' ? '/app/profile' : `/app/profile/${s.id}`}
+                aria-current={active === s.id ? 'page' : undefined}
+                className={cn(
+                  'h-12 px-4 rounded-full label inline-flex items-center justify-between gap-3 transition-colors',
+                  active === s.id ? 'bg-indigo-100 text-indigo-900' : 'text-ink-600 hover:text-ink-900 hover:bg-indigo-50',
+                )}
+              >
+                {s.label}
+                <ChevronRight size={16} strokeWidth={1.75} className="md:hidden text-ink-500" aria-hidden />
+              </Link>
+            ))}
+          </nav>
+          <AccountCard />
+        </div>
 
         {/* Section content: hidden on mobile until a section is opened */}
         <div className={cn('min-w-0', !section && 'hidden md:block')}>
