@@ -34,7 +34,7 @@ const specs: Spec[] = [
   { path: '/app', signedIn: true, mustInclude: ['Felix', 'Lekki Family Clinic', 'Dr Amaka Eze', '4:30 pm', 'Recent checks', 'Fever and headache for 2 days', 'Urgent'] },
   { path: '/app?state=new', signedIn: true, mustInclude: ['No checks yet'], mustNotInclude: ['Dr Amaka Eze', 'See all'] },
   { path: '/app/history', signedIn: true, mustInclude: ['History', 'Sore throat and runny nose for 3 days', 'Urgent', 'Chest pain and shortness of breath', 'Emergency guidance viewed', 'Self-care plan', 'Booked', 'Delete check'] },
-  { path: '/app/appointments', signedIn: true, mustInclude: ['Appointments', 'Upcoming', 'Past', 'Lekki Family Clinic', 'Dr Amaka Eze', '4:30 pm', 'Reschedule', 'Cancel'] },
+  { path: '/app/appointments', signedIn: true, mustInclude: ['Appointments', 'Upcoming', 'Completed', 'Cancelled', 'Lekki Family Clinic', 'Dr Amaka Eze', '4:30 pm', 'Reschedule', 'Cancel'] },
   { path: '/app/appointments/kemi-430', signedIn: true, mustInclude: ['Appointment details', 'Lekki Family Clinic', 'Dr Amaka Eze', 'Today', '4:30 pm', '14 Admiralty Way', '₦15,000', 'Pay at clinic', 'Shared summary', 'Urgent', 'Shared with clinic', 'Directions', 'Contact clinic', 'Cancel appointment'] },
   { path: '/app/care?specialty=ent', signedIn: true, mustInclude: ['Find care', 'Specialty', 'Area', 'Available today', 'Price', 'HMO'] },
   { path: '/app/care/lekki-family', signedIn: true, mustInclude: ['Lekki Family Clinic', 'About', 'Services and prices', 'Opening hours', 'Book now', '₦15,000'] },

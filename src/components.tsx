@@ -109,10 +109,10 @@ export function DateStrip({ value, onChange, counts }: { value: string; onChange
           >
             {counts ? (
               <>
-                <span className={cn('caption tnum', sel ? 'text-white' : 'text-ink-600')}>
+                <span className={cn('label tnum', sel ? 'text-white' : 'text-ink-900')}>
                   {fmtDayNum(iso)} {fmtMonth(iso)}
                 </span>
-                <span className={cn('label tnum', sel ? 'text-white' : 'text-ink-900')}>{counts[i]} appts</span>
+                <span className={cn('caption tnum font-normal', sel ? 'text-white' : 'text-ink-500')}>{counts[i]} appts</span>
               </>
             ) : (
               <>
@@ -159,7 +159,7 @@ export function SlotGrid({
             onClick={() => onChange(t)}
             aria-label={taken ? `${t}, taken` : t}
             className={cn(
-              'min-h-11 rounded-full caption tnum flex flex-col items-center justify-center py-1 px-2 transition-colors',
+              'min-h-11 rounded-full caption tnum flex flex-col items-center justify-center py-1.5 px-3 transition-colors',
               sel ? 'bg-indigo-600 text-white label' : '',
               lit && 'bg-indigo-100 text-indigo-900 ring-2 ring-indigo-600',
               !sel && !lit && taken && 'bg-surface-soft text-ink-500 cursor-not-allowed',

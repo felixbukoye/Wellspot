@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { Stethoscope, ThumbsDown, ThumbsUp } from 'lucide-react'
+import { ArrowLeft, Stethoscope, ThumbsDown, ThumbsUp } from 'lucide-react'
 import { useApp } from '../store'
 import { explainFor } from '../sola'
 import { Button, Disclaimer, EmergencyBanner, LEVELS, SidePanel } from '../ui'
@@ -26,6 +26,7 @@ export function TriageResult() {
   return (
     <div className="flex flex-col gap-5 max-w-[1120px]">
       <EmergencyBanner />
+      <ResultBack readOnly={readOnly} />
 
       <div className="grid md:grid-cols-12 gap-5 md:gap-6 items-start">
         <div className="md:col-span-7 flex flex-col gap-4">
@@ -107,6 +108,7 @@ function UnsureResult({ triage, readOnly }: { triage: Triage; readOnly?: boolean
   return (
     <div className="flex flex-col gap-5 max-w-[640px]">
       <EmergencyBanner />
+      <ResultBack readOnly={readOnly} />
       <TriageResultCard level="unsure" headline={triage.headline} reason={triage.reason} answers={triage.answers} care={triage.care} date={triage.date} />
       <div className="flex flex-wrap gap-3">
         {readOnly ? (
@@ -146,6 +148,7 @@ function SelfCareGuidance({ triage, readOnly }: { triage: Triage; readOnly?: boo
   return (
     <div className="flex flex-col gap-5 max-w-[640px]">
       <EmergencyBanner />
+      <ResultBack readOnly={readOnly} />
       <TriageResultCard level="self" headline={triage.headline} reason={triage.reason} answers={triage.answers} care={triage.care} date={triage.date} />
 
       <div className="card p-5">
@@ -288,3 +291,19 @@ function ExplainPanel({ open, onClose, triage }: { open: boolean; onClose: () =>
   )
 }
 
+
+function ResultBack({ readOnly }: { readOnly?: boolean }) {
+  const navigate = useNavigate()
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => navigate(readOnly ? '/app/history' : '/app/check')}
+        aria-label={readOnly ? 'Back to history' : 'Back to check'}
+        className="icon-btn -ml-2"
+      >
+        <ArrowLeft size={20} strokeWidth={1.75} />
+      </button>
+    </div>
+  )
+}

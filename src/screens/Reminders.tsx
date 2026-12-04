@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Trash2 } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ArrowLeft, Trash2 } from 'lucide-react'
 import { useApp } from '../store'
 import { ReminderModal } from '../components'
 import { EmptyState, Modal, Switch } from '../ui'
@@ -13,7 +14,12 @@ export function Reminders() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="h1">Reminders</h1>
+        <div className="flex items-center gap-2">
+          <Link to="/app" className="icon-btn -ml-2" aria-label="Back to home">
+            <ArrowLeft size={20} strokeWidth={1.75} />
+          </Link>
+          <h1 className="h1">Reminders</h1>
+        </div>
         <button type="button" className="btn btn-compact btn-primary" onClick={() => setAddOpen(true)}>
           Add reminder
         </button>

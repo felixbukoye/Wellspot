@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { LayoutGrid, Map as MapIcon, MapPin } from 'lucide-react'
 import { useApp } from '../store'
 import { ClinicCard } from '../components'
-import { ClinicCardSkeleton, Disclaimer, EmptyState, EmergencyBanner } from '../ui'
+import { ClinicCardSkeleton, Disclaimer, EmptyState, EmergencyBanner, SearchPill } from '../ui'
 import { CLINICS, SPECIALTY_LABELS, type Specialty } from '../data'
 import { cn } from '../lib'
 import {
@@ -102,12 +102,12 @@ export function FindCare() {
       <h1 className="h1 hidden md:block">Find care</h1>
 
       <div className="flex flex-col md:flex-row gap-3 md:items-center">
-        <div className="search-pill flex-1">
-          <input
-            aria-label="Search clinics, areas or specialties"
-            placeholder="Search clinics, areas or specialties"
+        <div className="flex-1">
+          <SearchPill
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={setQuery}
+            placeholder="Search clinics, areas or specialties"
+            label="Search clinics, areas or specialties"
           />
         </div>
         <div className="hidden md:flex items-center gap-2 caption text-ink-600 self-start md:self-auto">

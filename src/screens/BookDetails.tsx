@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { FileText, Sparkles, Trash2, UploadCloud } from 'lucide-react'
+import { ArrowLeft, FileText, Sparkles, Trash2, UploadCloud } from 'lucide-react'
 import { useApp } from '../store'
 import { clinicById } from '../data'
 import { Button, Disclaimer, EmergencyBanner, SidePanel, Switch } from '../ui'
@@ -49,19 +49,19 @@ export function BookDetails() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 w-full max-w-full pb-28 md:pb-0">
       <EmergencyBanner />
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="h1">Visit details</h1>
-        <Link to={`/app/care/${clinic.id}/book`} className="caption text-indigo-700 hidden md:block">
-          Back
+      <div className="flex items-center gap-2">
+        <Link to={`/app/care/${clinic.id}/book`} className="icon-btn -ml-2" aria-label="Back to time">
+          <ArrowLeft size={20} strokeWidth={1.75} />
         </Link>
+        <h1 className="h1">Book appointment</h1>
       </div>
 
       <BookingStepper step={2} />
 
       <div className="grid md:grid-cols-12 gap-5 md:gap-6 items-start">
-        <div className="md:col-span-8 flex flex-col gap-5">
+        <div className="md:col-span-8 min-w-0 flex flex-col gap-5">
           <section className="card p-5 md:p-6">
             <h2 className="h3">Reason for visit</h2>
             <textarea className="input mt-4" style={{ height: 120 }} aria-label="Reason for visit" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What brings you in" />
@@ -118,10 +118,12 @@ export function BookDetails() {
             {docs.length > 0 && (
               <div className="flex flex-col gap-2 mt-4">
                 {docs.map((d) => (
-                  <div key={d} className="flex items-center gap-3 bg-surface-soft rounded-tile p-3">
+                  <div key={d} className="flex items-center gap-2 sm:gap-3 bg-surface-soft rounded-tile p-3 min-w-0 max-w-full">
                     <FileText size={18} strokeWidth={1.75} className="text-indigo-600 flex-none" aria-hidden />
-                    <span className="body flex-1 min-w-0 truncate">{d}</span>
-                    <button type="button" className="icon-btn" aria-label={`Remove ${d}`} onClick={() => setDocs((list) => list.filter((x) => x !== d))}>
+                    <span className="body flex-1 min-w-0 truncate" title={d}>
+                      {d}
+                    </span>
+                    <button type="button" className="icon-btn flex-none shrink-0" aria-label={`Remove ${d}`} onClick={() => setDocs((list) => list.filter((x) => x !== d))}>
                       <Trash2 size={16} strokeWidth={1.75} />
                     </button>
                   </div>
@@ -153,11 +155,14 @@ export function BookDetails() {
           </section>
         </div>
 
-        <div className="md:col-span-4 hidden md:block">
+        <div className="md:col-span-4 min-w-0 hidden md:block">
           <div className="md:sticky md:top-24">
             <BookingSummary clinicId={clinic.id} doctor={booking.doctor} date={booking.date} time={booking.time} price={price} reason={reason.trim() || undefined}>
               <Button variant="primary" full className="mt-4" onClick={pay === 'now' ? continueToPayment : confirmNow}>
                 {pay === 'now' ? 'Continue to payment' : 'Confirm booking'}
+              </Button>
+              <Button variant="secondary" full className="mt-2" onClick={() => navigate(`/app/care/${clinic.id}/book`)}>
+                Go back
               </Button>
             </BookingSummary>
           </div>
@@ -165,11 +170,14 @@ export function BookDetails() {
       </div>
 
       {/* Mobile bottom action bar */}
-      <div className="md:hidden fixed bottom-20 left-4 right-4 z-30 bg-surface rounded-card shadow-e2 p-4 flex items-center gap-3">
+      <div className="md:hidden fixed bottom-4 left-4 right-4 z-30 bg-surface rounded-card shadow-e2 p-4 flex items-center gap-3">
         <div className="flex-1 min-w-0">
           <p className="label tnum">₦{price.toLocaleString('en-NG')}</p>
           <p className="caption text-ink-500 truncate">{pay === 'now' ? 'Pay now' : 'Pay at clinic'}</p>
         </div>
+        <Button variant="secondary" className="flex-none" onClick={() => navigate(`/app/care/${clinic.id}/book`)}>
+          Back
+        </Button>
         <Button variant="primary" className="flex-none" onClick={pay === 'now' ? continueToPayment : confirmNow}>
           {pay === 'now' ? 'Continue' : 'Confirm booking'}
         </Button>

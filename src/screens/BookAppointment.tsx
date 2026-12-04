@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { AlertCircle, Clock, Stethoscope } from 'lucide-react'
+import { AlertCircle, ArrowLeft, Clock, Stethoscope } from 'lucide-react'
 import { useApp } from '../store'
 import { clinicById } from '../data'
 import { EmergencyBanner } from '../ui'
@@ -65,19 +65,19 @@ export function BookAppointment() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 w-full max-w-full pb-28 md:pb-0">
       <EmergencyBanner />
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="h1">Book appointment</h1>
-        <Link to={`/app/care/${clinic.id}`} className="caption text-indigo-700 hidden md:block">
-          Back to clinic
+      <div className="flex items-center gap-2">
+        <Link to={`/app/care/${clinic.id}`} className="icon-btn -ml-2" aria-label="Back to clinic">
+          <ArrowLeft size={20} strokeWidth={1.75} />
         </Link>
+        <h1 className="h1">Book appointment</h1>
       </div>
 
       <BookingStepper step={1} />
 
       <div className="grid md:grid-cols-12 gap-5 md:gap-6 items-start">
-        <div className="md:col-span-8 flex flex-col gap-5">
+        <div className="md:col-span-8 min-w-0 flex flex-col gap-5">
           <section className="card p-5 md:p-6">
             <h2 className="h3">Doctor</h2>
             <div className="flex flex-col gap-2 mt-4" role="radiogroup" aria-label="Choose a doctor">
@@ -148,11 +148,14 @@ export function BookAppointment() {
           </section>
         </div>
 
-        <div className="md:col-span-4 hidden md:block">
+        <div className="md:col-span-4 min-w-0 hidden md:block">
           <div className="md:sticky md:top-24 flex flex-col gap-3">
             <BookingSummary clinicId={clinic.id} doctor={doctor} date={date} time={time || 'Pick a time'} price={price}>
               <button type="button" className="btn btn-primary w-full mt-4" disabled={!time} onClick={goNext}>
                 Continue
+              </button>
+              <button type="button" className="btn btn-secondary w-full mt-2" onClick={() => navigate(`/app/care/${clinic.id}`)}>
+                Go back
               </button>
             </BookingSummary>
           </div>
@@ -160,11 +163,14 @@ export function BookAppointment() {
       </div>
 
       {/* Mobile bottom bar with price and Continue */}
-      <div className="md:hidden fixed bottom-20 left-4 right-4 z-30 bg-surface rounded-card shadow-e2 p-4 flex items-center gap-3">
+      <div className="md:hidden fixed bottom-4 left-4 right-4 z-30 bg-surface rounded-card shadow-e2 p-4 flex items-center gap-3">
         <div className="flex-1 min-w-0">
           <p className="label tnum">{fmtPrice(price)}</p>
           <p className="caption text-ink-500 tnum truncate">{time ? `${fmtDate(date)}, ${time}` : 'Pick a time'}</p>
         </div>
+        <button type="button" className="btn btn-secondary flex-none" onClick={() => navigate(`/app/care/${clinic.id}`)}>
+          Back
+        </button>
         <button type="button" className="btn btn-primary flex-none" disabled={!time} onClick={goNext}>
           Continue
         </button>

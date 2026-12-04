@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams, Link } from 'react-router-dom'
-import { AlertCircle, Check, Copy, LoaderCircle } from 'lucide-react'
+import { AlertCircle, ArrowLeft, Check, Copy, LoaderCircle } from 'lucide-react'
 import { useApp } from '../store'
 import { clinicById } from '../data'
 import { Button, Disclaimer, EmergencyBanner, Input } from '../ui'
@@ -75,11 +75,11 @@ export function BookPayment() {
   return (
     <div className="flex flex-col gap-5">
       <EmergencyBanner />
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="h1">Payment</h1>
-        <Link to={`/app/care/${clinic.id}/book/details`} className="caption text-indigo-700 hidden md:block">
-          Back
+      <div className="flex items-center gap-2">
+        <Link to={`/app/care/${clinic.id}/book/details`} className="icon-btn -ml-2" aria-label="Back to details">
+          <ArrowLeft size={20} strokeWidth={1.75} />
         </Link>
+        <h1 className="h1">Payment</h1>
       </div>
 
       <BookingStepper step={3} />
@@ -216,16 +216,21 @@ export function BookPayment() {
               )}
 
               {stage !== 'failed' && (
-                <Button variant="primary" full className="mt-5" disabled={!canPay || stage === 'processing'} onClick={pay}>
-                  {stage === 'processing' ? (
-                    <>
-                      <LoaderCircle size={18} strokeWidth={1.75} className="animate-spin" aria-hidden />
-                      Processing
-                    </>
-                  ) : (
-                    `Pay ₦${booking.price.toLocaleString('en-NG')}`
-                  )}
-                </Button>
+                <>
+                  <Button variant="primary" full className="mt-5" disabled={!canPay || stage === 'processing'} onClick={pay}>
+                    {stage === 'processing' ? (
+                      <>
+                        <LoaderCircle size={18} strokeWidth={1.75} className="animate-spin" aria-hidden />
+                        Processing
+                      </>
+                    ) : (
+                      `Pay ₦${booking.price.toLocaleString('en-NG')}`
+                    )}
+                  </Button>
+                  <Button variant="secondary" full className="mt-2" onClick={() => navigate(`/app/care/${clinic.id}/book/details`)}>
+                    Go back
+                  </Button>
+                </>
               )}
             </section>
           </div>

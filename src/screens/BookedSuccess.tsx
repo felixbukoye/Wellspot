@@ -75,7 +75,7 @@ export function BookedSuccess() {
       )}
 
       <div className="flex flex-col sm:flex-row gap-3 w-full mt-6">
-        <Button variant="secondary" full onClick={downloadCalendar}>
+        <Button variant="secondary" full className="sm:flex-1" onClick={downloadCalendar}>
           <Download size={18} strokeWidth={1.75} />
           Add to calendar
         </Button>
@@ -83,7 +83,7 @@ export function BookedSuccess() {
           href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(clinic?.address ?? clinic?.name ?? '')}`}
           target="_blank"
           rel="noreferrer"
-          className="btn btn-secondary flex-1"
+          className="btn btn-secondary w-full sm:flex-1"
         >
           <ExternalLink size={18} strokeWidth={1.75} />
           Get directions

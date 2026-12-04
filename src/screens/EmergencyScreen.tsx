@@ -1,5 +1,5 @@
-import { Link, useLocation } from 'react-router-dom'
-import { AlertOctagon, Car, DoorOpen, ExternalLink, Phone, Users } from 'lucide-react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { AlertOctagon, ArrowLeft, Car, DoorOpen, ExternalLink, Phone, Users } from 'lucide-react'
 import { useApp } from '../store'
 import { EMERGENCY_HOSPITALS } from '../data'
 
@@ -12,11 +12,28 @@ const WAIT_ROWS = [
 /* S9. Standalone full viewport screen, no shell chrome, no banner, no delay */
 export function EmergencyScreen() {
   const { session } = useApp()
+  const navigate = useNavigate()
   const location = useLocation()
   void location
 
+  function goBack() {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
+    if (idx > 0) navigate(-1)
+    else navigate('/app')
+  }
+
   return (
     <div className="min-h-dvh bg-danger text-white flex flex-col">
+      <div className="px-4 pt-4">
+        <button
+          type="button"
+          onClick={goBack}
+          aria-label="Back"
+          className="w-11 h-11 rounded-full grid place-items-center text-white border border-white/40 hover:bg-white/10 transition-colors"
+        >
+          <ArrowLeft size={20} strokeWidth={1.75} />
+        </button>
+      </div>
       <div className="flex-1 flex flex-col items-center justify-center text-center px-4 pt-10 pb-8">
         <span className="w-16 h-16 rounded-full bg-white grid place-items-center text-danger flex-none" aria-hidden>
           <AlertOctagon size={30} strokeWidth={1.75} />

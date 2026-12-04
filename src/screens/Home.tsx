@@ -36,8 +36,8 @@ export function Home() {
   }
 
   return (
-    <div className="flex flex-col md:grid md:grid-cols-12 md:gap-6">
-      {upcoming && !isNew && <UpcomingCard appt={upcoming} className="-mt-[52px] md:hidden" />}
+    <div className="flex flex-col gap-5 md:grid md:grid-cols-12 md:gap-6">
+      {upcoming && !isNew && <UpcomingCard appt={upcoming} className="-mt-[36px] md:hidden" />}
 
       <div className="md:col-span-8 flex flex-col gap-5">
         <SearchPill
@@ -92,7 +92,7 @@ export function Home() {
         </div>
       </div>
 
-      <div className="md:col-span-4 flex flex-col gap-5 mt-6 md:mt-0">
+      <div className="md:col-span-4 flex flex-col gap-5 md:mt-0">
         {upcoming && !isNew && <UpcomingCard appt={upcoming} className="hidden md:block" />}
 
         <section>

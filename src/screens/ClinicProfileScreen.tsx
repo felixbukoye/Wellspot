@@ -1,5 +1,5 @@
-import { Link, Navigate, useParams } from 'react-router-dom'
-import { Clock, MapPin } from 'lucide-react'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, Clock, MapPin } from 'lucide-react'
 import { useApp } from '../store'
 import { clinicById, weekHoursFor } from '../data'
 import { Disclaimer, EmergencyBanner } from '../ui'
@@ -9,6 +9,7 @@ import { fmtDate, fmtPrice, nextFreeSlot } from '../lib'
 
 export function ClinicProfileScreen() {
   const { clinicId } = useParams()
+  const navigate = useNavigate()
   const { triage } = useApp()
   const clinic = clinicById(clinicId ?? '')
   if (!clinic) return <Navigate to="/app/care" replace />
@@ -18,8 +19,13 @@ export function ClinicProfileScreen() {
   const mainPhoto = clinic.photo ?? '/img/clinic-interior.jpg'
 
   return (
-    <div className="flex flex-col gap-5 pb-16 md:pb-0">
+    <div className="flex flex-col gap-5 pb-28 md:pb-0">
       <EmergencyBanner />
+      <div>
+        <button type="button" onClick={() => navigate('/app/care')} aria-label="Back to Find care" className="icon-btn -ml-2">
+          <ArrowLeft size={20} strokeWidth={1.75} />
+        </button>
+      </div>
 
       <div className="grid md:grid-cols-12 gap-5 md:gap-6 items-start">
         <div className="md:col-span-8 flex flex-col gap-5">
@@ -106,7 +112,7 @@ export function ClinicProfileScreen() {
         </div>
       </div>
 
-      <div className="fixed bottom-20 left-4 right-4 md:hidden z-30 bg-surface rounded-card shadow-e2 p-4 flex items-center gap-3">
+      <div className="fixed bottom-4 left-4 right-4 md:hidden z-30 bg-surface rounded-card shadow-e2 p-4 flex items-center gap-3">
         <div className="flex-1 min-w-0">
           <p className="label tnum">{fmtPrice(clinic.price)}</p>
           <p className="caption text-ink-500 tnum truncate">Next: {fmtDate(slot.date)}, {slot.time}</p>
