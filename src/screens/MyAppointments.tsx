@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useApp } from '../store'
 import { clinicById, type Appointment } from '../data'
 import { EmptyState, Modal, StatusBadge } from '../ui'
-import { fmtDate, fmtDayNum, fmtMonth, isoDate, slotToMin } from '../lib'
+import { fmtDate, isoDate, slotToMin } from '../lib'
 
 export function MyAppointments() {
   const { appointments, updateAppointment, pushToast } = useApp()
@@ -81,12 +81,13 @@ export function MyAppointments() {
             return (
               <div key={a.id} className="relative bg-surface-soft rounded-card p-4 md:p-5">
                 <div className="flex items-start gap-4">
-                  <span className="w-16 h-16 rounded-tile bg-indigo-50 grid place-items-center flex-none" aria-hidden>
-                    <span className="text-center leading-none">
-                      <span className="h2 tnum block text-indigo-900">{fmtDayNum(a.date)}</span>
-                      <span className="caption text-indigo-700 block mt-1">{fmtMonth(a.date)}</span>
-                    </span>
-                  </span>
+                  <img
+                    src={clinic?.photo ?? '/img/clinic-interior.jpg'}
+                    alt=""
+                    aria-hidden
+                    className="w-14 h-14 rounded-tile object-cover flex-none bg-indigo-50"
+                    loading="lazy"
+                  />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">

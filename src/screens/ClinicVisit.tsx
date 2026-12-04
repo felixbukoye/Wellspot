@@ -56,6 +56,12 @@ export function ClinicVisit() {
           <button type="button" className="icon-btn flex-none" aria-label="Back to Today" onClick={() => navigate('/clinic')}>
             <ArrowLeft size={20} strokeWidth={1.75} />
           </button>
+          <span className="w-12 h-12 rounded-full bg-indigo-100 grid place-items-center label font-semibold text-indigo-900 flex-none" aria-hidden>
+            {row.patient
+              .split(' ')
+              .map((w) => w[0])
+              .join('')}
+          </span>
           <div className="min-w-0">
             <h1 className="h1 truncate">{row.patient}</h1>
             <p className="caption text-ink-500 mt-0.5 tnum">{`${row.age} years · ${row.sex} · ${row.phone}`}</p>

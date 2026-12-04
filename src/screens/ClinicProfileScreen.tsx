@@ -1,12 +1,11 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { Clock, HeartPulse, Hospital, MapPin, Microscope, Pill, Syringe } from 'lucide-react'
+import { Clock, MapPin } from 'lucide-react'
 import { useApp } from '../store'
 import { clinicById, weekHoursFor } from '../data'
 import { Disclaimer, EmergencyBanner } from '../ui'
 import { StaticMap } from '../booking'
+import { DoctorAvatar } from '../components'
 import { fmtDate, fmtPrice, nextFreeSlot } from '../lib'
-
-const PHOTO_ICONS = [Hospital, HeartPulse, Microscope, Syringe, Pill]
 
 export function ClinicProfileScreen() {
   const { clinicId } = useParams()
@@ -16,8 +15,7 @@ export function ClinicProfileScreen() {
   const slot = nextFreeSlot(clinic.id)
   const recommended = Boolean(triage && triage.level !== 'unsure' && triage.level !== 'emergency' && triage.recommended.includes(clinic.id))
   const hours = weekHoursFor(clinic)
-  const HeroIcon = PHOTO_ICONS[0]
-  const SecondIcon = PHOTO_ICONS[1]
+  const mainPhoto = clinic.photo ?? '/img/clinic-interior.jpg'
 
   return (
     <div className="flex flex-col gap-5 pb-16 md:pb-0">
@@ -25,18 +23,10 @@ export function ClinicProfileScreen() {
 
       <div className="grid md:grid-cols-12 gap-5 md:gap-6 items-start">
         <div className="md:col-span-8 flex flex-col gap-5">
-          <div className="grid grid-cols-3 gap-2" aria-hidden>
-            <span className="rounded-tile bg-indigo-100 h-36 md:h-48 col-span-2 grid place-items-center text-indigo-400">
-              <HeroIcon size={40} strokeWidth={1.5} />
-            </span>
-            <span className="rounded-tile bg-indigo-50 h-36 md:h-48 grid place-items-center text-indigo-400">
-              <SecondIcon size={28} strokeWidth={1.5} />
-            </span>
-            {PHOTO_ICONS.slice(2).map((Icon, i) => (
-              <span key={i} className={cnTile(i)} aria-hidden>
-                <Icon size={22} strokeWidth={1.5} />
-              </span>
-            ))}
+          <div className="grid grid-cols-3 gap-2">
+            <img src={mainPhoto} alt={`Inside ${clinic.name}`} className="rounded-tile object-cover h-36 md:h-48 col-span-2 w-full bg-indigo-50" />
+            <img src="/img/clinic-interior.jpg" alt="" aria-hidden className="rounded-tile object-cover h-36 md:h-48 w-full bg-indigo-50" loading="lazy" />
+            <img src="/img/clinic-lekki.jpg" alt="" aria-hidden className="rounded-tile object-cover h-36 md:h-48 col-span-3 w-full bg-indigo-50" loading="lazy" />
           </div>
 
           <div className="card p-5 md:p-6">
@@ -73,9 +63,7 @@ export function ClinicProfileScreen() {
             <div className="grid sm:grid-cols-3 gap-3 mt-4">
               {clinic.doctors.map((d) => (
                 <div key={d.name} className="bg-surface-soft rounded-tile p-4 flex flex-col items-center text-center">
-                  <span className="w-12 h-12 rounded-full bg-indigo-100 grid place-items-center label font-semibold text-indigo-900" aria-hidden>
-                    {d.name.replace('Dr ', '').split(' ').map((w) => w[0]).join('')}
-                  </span>
+                  <DoctorAvatar name={d.name} photo={d.photo} size={64} />
                   <p className="label mt-3">{d.name}</p>
                   <p className="caption text-ink-500 mt-0.5">{d.role}</p>
                 </div>
@@ -131,11 +119,6 @@ export function ClinicProfileScreen() {
       <Disclaimer />
     </div>
   )
-}
-
-function cnTile(i: number) {
-  const bg = i % 2 === 0 ? 'bg-indigo-50' : 'bg-indigo-100'
-  return `rounded-tile ${bg} h-24 md:h-32 grid place-items-center text-indigo-400`
 }
 
 function cnRow(i: number, total: number) {

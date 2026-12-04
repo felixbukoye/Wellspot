@@ -5,8 +5,8 @@ import { useApp } from '../store'
 import { clinicById } from '../data'
 import { EmergencyBanner } from '../ui'
 import { BookingStepper, BookingSummary } from '../booking'
-import { DateStrip, SlotGrid } from '../components'
-import { cn, fmtDate, fmtPrice, isoDate, slotToMin, SLOT_TIMES } from '../lib'
+import { DateStrip, DoctorAvatar, SlotGrid } from '../components'
+import { addDays, cn, fmtDate, fmtPrice, hash, isoDate, slotToMin, SLOT_TIMES } from '../lib'
 
 export function BookAppointment() {
   const { clinicId } = useParams()
@@ -34,6 +34,18 @@ export function BookAppointment() {
       .filter((t) => !appointments.some((a) => a.clinicId === clinic.id && a.date === date && a.time === t))
     return rest.slice(0, 3)
   }, [time, date, clinic.id, appointments])
+
+  const dayCounts = useMemo(
+    () =>
+      Array.from({ length: 7 }, (_, i) => {
+        const d = addDays(new Date(), i)
+        const iso = isoDate(d)
+        if (d.getDay() === 0) return 0
+        const seeded = appointments.filter((a) => a.clinicId === clinic.id && a.date === iso).length
+        return Math.max(8 + (hash(iso) % 9) - seeded, 0)
+      }),
+    [appointments, clinic.id],
+  )
 
   function goNext() {
     if (!time) return
@@ -83,9 +95,7 @@ export function BookAppointment() {
                       sel ? 'border-indigo-600 bg-indigo-50' : 'border-transparent bg-surface-soft hover:bg-indigo-50',
                     )}
                   >
-                    <span className="w-11 h-11 rounded-full bg-indigo-100 grid place-items-center caption font-semibold text-indigo-900 flex-none" aria-hidden>
-                      {d.name.replace('Dr ', '').split(' ').map((w) => w[0]).join('')}
-                    </span>
+                    <DoctorAvatar name={d.name} photo={d.photo} size={44} />
                     <span className="flex-1 min-w-0">
                       <span className="label block">{d.name}</span>
                       <span className="caption text-ink-500 block mt-0.5">{d.role}</span>
@@ -105,7 +115,7 @@ export function BookAppointment() {
           <section className="card p-5 md:p-6">
             <h2 className="h3">Day</h2>
             <div className="mt-4">
-              <DateStrip value={date} onChange={(iso) => { setDate(iso); setTime(''); setTakenAlert(false); setHighlight([]) }} />
+              <DateStrip value={date} onChange={(iso) => { setDate(iso); setTime(''); setTakenAlert(false); setHighlight([]) }} counts={dayCounts} />
             </div>
           </section>
 

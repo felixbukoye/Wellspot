@@ -19,36 +19,11 @@ export function useAuthGo() {
   )
 }
 
-export function ClinicLogo({ id, size = 56 }: { id: string; size?: number }) {
-  const clinic = clinicById(id)
-  return (
-    <span
-      aria-hidden
-      className="rounded-input bg-indigo-50 grid place-items-center text-indigo-700 flex-none font-semibold"
-      style={{ width: size, height: size, fontSize: size * 0.26 }}
-    >
-      {clinic
-        ? clinic.name
-            .split(' ')
-            .slice(0, 2)
-            .map((w) => w[0])
-            .join('')
-        : ''}
-    </span>
-  )
-}
-
 export function ClinicCard({ clinic, recommended }: { clinic: Clinic; recommended?: boolean }) {
   const slot = useMemo(() => nextFreeSlot(clinic.id), [clinic.id])
   const go = useAuthGo()
   return (
-    <div className="card p-5 md:p-6 relative">
-      {recommended && (
-        <span className="absolute top-4 right-4 inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-indigo-100 text-indigo-900 caption font-medium">
-          <Sparkles size={14} strokeWidth={1.75} />
-          Recommended by Sola
-        </span>
-      )}
+    <div className="card p-4 md:p-5 relative flex flex-col gap-3">
       <div
         role="link"
         tabIndex={0}
@@ -61,54 +36,64 @@ export function ClinicCard({ clinic, recommended }: { clinic: Clinic; recommende
         }}
         className="flex gap-4 cursor-pointer"
       >
-        <ClinicLogo id={clinic.id} size={72} />
-        <div className="min-w-0">
-          <h3 className={cn('h3', recommended && 'pr-28')}>{clinic.name}</h3>
+        <img
+          src={clinic.photo ?? '/img/clinic-interior.jpg'}
+          alt={`Inside ${clinic.name}`}
+          className="w-24 h-24 rounded-tile object-cover flex-none bg-indigo-50"
+          loading="lazy"
+        />
+        <div className="min-w-0 flex-1">
+          {recommended && (
+            <span className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-indigo-100 text-indigo-900 caption font-medium mb-1">
+              <Sparkles size={14} strokeWidth={1.75} />
+              Recommended by Sola
+            </span>
+          )}
+          <h3 className="h3 truncate">{clinic.name}</h3>
           <p className="caption text-ink-500 mt-1 flex items-center gap-1">
             <MapPin size={14} strokeWidth={1.75} className="flex-none" />
             {clinic.area} · {clinic.distanceMin} min away
           </p>
-          <div className="flex gap-2 mt-2">
-            {clinic.specialties.slice(0, 2).map((s) => (
-              <span key={s} className="chip chip-sm bg-surface text-ink-600 font-medium">
-                {labelFor(s)}
-              </span>
-            ))}
-          </div>
+          <p className="caption text-ink-600 mt-1.5 flex items-center gap-1.5 tnum">
+            <Clock size={14} strokeWidth={1.75} className="flex-none" />
+            Next: {fmtDate(slot.date)}, {slot.time}
+          </p>
         </div>
       </div>
-      <div className="flex items-center justify-between mt-4 gap-3">
-        <p className="caption text-ink-600 flex items-center gap-1.5 tnum">
-          <Clock size={14} strokeWidth={1.75} className="flex-none" />
-          Next: {fmtDate(slot.date)}, {slot.time}
-        </p>
-        <div className="flex items-center gap-3">
-          <span className="label tnum">{fmtPrice(clinic.price)}</span>
-          <button type="button" onClick={() => go(`/app/care/${clinic.id}/book`)} className="btn btn-compact btn-primary">
-            Book now
-          </button>
-        </div>
+      <div className="bg-surface-soft rounded-tile px-4 py-3 flex items-center justify-between gap-3">
+        <span className="label tnum">{fmtPrice(clinic.price)}</span>
+        <button type="button" onClick={() => go(`/app/care/${clinic.id}/book`)} className="btn btn-primary">
+          Book now
+        </button>
       </div>
     </div>
   )
 }
 
-function labelFor(s: Clinic['specialties'][number]) {
-  const map: Record<string, string> = {
-    general: 'GP',
-    paediatrics: 'Paediatrics',
-    dermatology: 'Dermatology',
-    ent: 'ENT',
-    internal: 'Internal medicine',
+export function DoctorAvatar({ name, photo, size = 44 }: { name: string; photo?: string; size?: number }) {
+  if (photo) {
+    return <img src={photo} alt="" aria-hidden="true" className="rounded-full object-cover flex-none bg-indigo-50" style={{ width: size, height: size }} loading="lazy" />
   }
-  return map[s] ?? s
+  return (
+    <span
+      aria-hidden
+      className="rounded-full bg-indigo-100 grid place-items-center caption font-semibold text-indigo-900 flex-none"
+      style={{ width: size, height: size }}
+    >
+      {name
+        .replace('Dr ', '')
+        .split(' ')
+        .map((w) => w[0])
+        .join('')}
+    </span>
+  )
 }
 
-export function DateStrip({ value, onChange }: { value: string; onChange: (iso: string) => void }) {
+export function DateStrip({ value, onChange, counts }: { value: string; onChange: (iso: string) => void; counts?: number[] }) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(new Date(), i))
   return (
     <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1" role="group" aria-label="Pick a day">
-      {days.map((d) => {
+      {days.map((d, i) => {
         const iso = isoDate(d)
         const sel = iso === value
         return (
@@ -118,13 +103,24 @@ export function DateStrip({ value, onChange }: { value: string; onChange: (iso: 
             onClick={() => onChange(iso)}
             aria-pressed={sel}
             className={cn(
-              'w-16 h-[72px] rounded-tile flex flex-col items-center justify-center gap-0.5 flex-none transition-colors',
+              'w-16 h-[76px] rounded-tile flex flex-col items-center justify-center gap-1 flex-none transition-colors',
               sel ? 'bg-indigo-600 text-white' : 'bg-surface-soft text-ink-600 hover:bg-indigo-50',
             )}
           >
-            <span className={cn('caption', sel && 'text-white')}>{fmtWeekday(iso)}</span>
-            <span className={cn('h3 tnum leading-6', sel ? 'text-white' : 'text-ink-900')}>{fmtDayNum(iso)}</span>
-            <span className={cn('caption tnum', sel ? 'text-white' : 'text-ink-500')}>{fmtMonth(iso)}</span>
+            {counts ? (
+              <>
+                <span className={cn('caption tnum', sel ? 'text-white' : 'text-ink-600')}>
+                  {fmtDayNum(iso)} {fmtMonth(iso)}
+                </span>
+                <span className={cn('label tnum', sel ? 'text-white' : 'text-ink-900')}>{counts[i]} appts</span>
+              </>
+            ) : (
+              <>
+                <span className={cn('caption', sel && 'text-white')}>{fmtWeekday(iso)}</span>
+                <span className={cn('h3 tnum leading-6', sel ? 'text-white' : 'text-ink-900')}>{fmtDayNum(iso)}</span>
+                <span className={cn('caption tnum', sel ? 'text-white' : 'text-ink-500')}>{fmtMonth(iso)}</span>
+              </>
+            )}
           </button>
         )
       })}
