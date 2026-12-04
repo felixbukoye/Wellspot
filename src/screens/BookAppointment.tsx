@@ -65,7 +65,7 @@ export function BookAppointment() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 w-full max-w-full pb-28 md:pb-0">
       <EmergencyBanner />
       <div className="flex items-center gap-2">
         <Link to={`/app/care/${clinic.id}`} className="icon-btn -ml-2" aria-label="Back to clinic">
@@ -77,7 +77,7 @@ export function BookAppointment() {
       <BookingStepper step={1} />
 
       <div className="grid md:grid-cols-12 gap-5 md:gap-6 items-start">
-        <div className="md:col-span-8 flex flex-col gap-5">
+        <div className="md:col-span-8 min-w-0 flex flex-col gap-5">
           <section className="card p-5 md:p-6">
             <h2 className="h3">Doctor</h2>
             <div className="flex flex-col gap-2 mt-4" role="radiogroup" aria-label="Choose a doctor">
@@ -148,7 +148,7 @@ export function BookAppointment() {
           </section>
         </div>
 
-        <div className="md:col-span-4 hidden md:block">
+        <div className="md:col-span-4 min-w-0 hidden md:block">
           <div className="md:sticky md:top-24 flex flex-col gap-3">
             <BookingSummary clinicId={clinic.id} doctor={doctor} date={date} time={time || 'Pick a time'} price={price}>
               <button type="button" className="btn btn-primary w-full mt-4" disabled={!time} onClick={goNext}>
@@ -160,7 +160,7 @@ export function BookAppointment() {
       </div>
 
       {/* Mobile bottom bar with price and Continue */}
-      <div className="md:hidden fixed bottom-20 left-4 right-4 z-30 bg-surface rounded-card shadow-e2 p-4 flex items-center gap-3">
+      <div className="md:hidden fixed bottom-4 left-4 right-4 z-30 bg-surface rounded-card shadow-e2 p-4 flex items-center gap-3">
         <div className="flex-1 min-w-0">
           <p className="label tnum">{fmtPrice(price)}</p>
           <p className="caption text-ink-500 tnum truncate">{time ? `${fmtDate(date)}, ${time}` : 'Pick a time'}</p>

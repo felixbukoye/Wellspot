@@ -19,7 +19,7 @@ export function ClinicProfileScreen() {
   const mainPhoto = clinic.photo ?? '/img/clinic-interior.jpg'
 
   return (
-    <div className="flex flex-col gap-5 pb-32 md:pb-12">
+    <div className="flex flex-col gap-5 pb-28 md:pb-0">
       <EmergencyBanner />
       <div>
         <button type="button" onClick={() => navigate('/app/care')} aria-label="Back to Find care" className="icon-btn -ml-2">
@@ -112,7 +112,7 @@ export function ClinicProfileScreen() {
         </div>
       </div>
 
-      <div className="fixed bottom-24 left-4 right-4 md:hidden z-30 bg-surface rounded-card shadow-e2 p-4 flex items-center gap-3">
+      <div className="fixed bottom-4 left-4 right-4 md:hidden z-30 bg-surface rounded-card shadow-e2 p-4 flex items-center gap-3">
         <div className="flex-1 min-w-0">
           <p className="label tnum">{fmtPrice(clinic.price)}</p>
           <p className="caption text-ink-500 tnum truncate">Next: {fmtDate(slot.date)}, {slot.time}</p>

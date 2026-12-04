@@ -332,6 +332,9 @@ const MOBILE_PATIENT_ITEMS = [
   { to: '/app/appointments', label: 'Appointments', icon: CalendarDays, fill: true },
 ]
 
+/* The bottom dock only appears on the four screens it links to */
+const NAV_PATHS = new Set(['/app', '/app/check', '/app/care', '/app/appointments'])
+
 const CLINIC_LINKS = [
   { to: '/clinic', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/clinic/schedule', label: 'Schedule', icon: CalendarRange },
@@ -377,6 +380,7 @@ export function PatientShell() {
   const navigate = useNavigate()
   const location = useLocation()
   const isHome = location.pathname === '/app'
+  const showNav = NAV_PATHS.has(location.pathname)
   const [bellOpen, setBellOpen] = useState(false)
   const [healthOpen, setHealthOpen] = useState(false)
   const unread = notifications.filter((n) => !n.read).length
@@ -405,7 +409,8 @@ export function PatientShell() {
       <MobileHeader onBell={() => setBellOpen(true)} onAvatar={() => navigate('/app/profile')} unread={unread} />
       <main
         className={cn(
-          'relative z-10 rounded-t-[32px] px-4 md:px-8 pt-5 md:pt-8 pb-32 md:pb-16 min-h-[60dvh]',
+          'relative z-10 rounded-t-[32px] px-4 md:px-8 pt-5 md:pt-8 min-h-[60dvh]',
+          showNav ? 'pb-32 md:pb-16' : 'pb-16 md:pb-16',
           isHome ? '-mt-10 md:-mt-8 bg-surface' : '-mt-10 md:mt-0 bg-surface md:bg-canvas md:rounded-none',
         )}
       >
@@ -413,7 +418,7 @@ export function PatientShell() {
           <Outlet />
         </div>
       </main>
-      <FloatingNav items={MOBILE_PATIENT_ITEMS} />
+      {showNav && <FloatingNav items={MOBILE_PATIENT_ITEMS} />}
       <Sheet open={bellOpen} onClose={() => setBellOpen(false)} title="Notifications">
         <NotificationsBody />
       </Sheet>
