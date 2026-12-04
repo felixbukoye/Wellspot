@@ -191,7 +191,7 @@ export function DataTable({
 }: {
   headers: string[]
   gridCols: string
-  rows: { id: string; cells: ReactNode[] }[]
+  rows: { id: string; cells: ReactNode[]; tone?: 'pin' }[]
   onRowClick?: (id: string) => void
 }) {
   return (
@@ -204,7 +204,11 @@ export function DataTable({
       {rows.map((r) => (
         <div
           key={r.id}
-          className={cn('row-hover grid gap-3 py-3 border-b border-line last:border-b-0 items-center md:h-14', onRowClick && 'cursor-pointer')}
+          className={cn(
+            'row-hover grid gap-3 py-3 border-b border-line last:border-b-0 items-center md:h-14',
+            onRowClick && 'cursor-pointer',
+            r.tone === 'pin' && 'bg-indigo-50 rounded-tile px-2 -mx-2',
+          )}
           style={{ gridTemplateColumns: gridCols }}
           onClick={onRowClick ? () => onRowClick(r.id) : undefined}
           role={onRowClick ? 'button' : undefined}

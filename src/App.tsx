@@ -22,6 +22,7 @@ import { AppointmentDetails } from './screens/AppointmentDetails'
 import { History } from './screens/History'
 import { Reminders } from './screens/Reminders'
 import { ClinicDashboard } from './screens/ClinicDashboard'
+import { ClinicVisit } from './screens/ClinicVisit'
 import { ClinicSchedule } from './screens/ClinicSchedule'
 import { ClinicProfileForm } from './screens/ClinicProfileForm'
 
@@ -53,6 +54,7 @@ export default function App({ initialSession }: { initialSession?: Session }) {
         </Route>
         <Route element={<ClinicShell />}>
           <Route path="/clinic" element={<ClinicDashboard />} />
+          <Route path="/clinic/visit/:visitId" element={<ClinicVisit />} />
           <Route path="/clinic/schedule" element={<ClinicSchedule />} />
           <Route path="/clinic/profile" element={<ClinicProfileForm />} />
         </Route>

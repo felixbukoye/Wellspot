@@ -269,6 +269,16 @@
   background: var(--color-surface-soft);
   color: var(--color-ink-900);
 }
+.hatch {
+  background-color: var(--color-surface-soft);
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(107, 104, 128, 0.28) 0,
+    rgba(107, 104, 128, 0.28) 1px,
+    transparent 1px,
+    transparent 8px
+  );
+}
 
 /* Inputs */
 .input {

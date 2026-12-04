@@ -21,6 +21,7 @@ export interface Clinic {
   walkIn?: boolean
   hmo?: boolean
   availableToday?: boolean
+  phone?: string
   hours: string
   about: string
   services: string[]
@@ -129,6 +130,11 @@ export interface ClinicRow {
   reason: string
   level?: Level
   status: ApptStatus
+  age?: number
+  sex?: string
+  phone?: string
+  doctor?: string
+  shared?: boolean
 }
 
 export const PATIENT = {
@@ -157,6 +163,7 @@ export const CLINICS: Clinic[] = [
     specialties: ['general', 'paediatrics'],
     hmo: true,
     availableToday: true,
+    phone: '0801 900 0800',
     hours: 'Open until 8:00 pm',
     about: 'Everyday care for adults and children. Book ahead or walk in during opening hours.',
     services: ['GP consultation', 'Paediatrics', 'Vaccination', 'Lab tests', 'Wound care'],
@@ -297,12 +304,12 @@ export const EMERGENCY_HOSPITALS: Hospital[] = [
 export const KEMI_VISIT_ID = 'v6'
 
 export const CLINIC_TODAY: ClinicRow[] = [
-  { id: 'v1', time: '9:00 am', patient: 'Sade Johnson', reason: 'Follow-up', status: 'booked' },
-  { id: 'v2', time: '10:30 am', patient: 'Emeka Obi', reason: 'Cough for 3 weeks', level: 'soon', status: 'booked' },
-  { id: 'v3', time: '11:30 am', patient: 'Hauwa Musa', reason: 'Child with a rash', level: 'soon', status: 'booked' },
-  { id: 'v4', time: '2:00 pm', patient: 'David Ade', reason: 'Annual check-up', status: 'booked' },
-  { id: 'v5', time: '3:15 pm', patient: 'Ife Coker', reason: 'Sore throat', level: 'self', status: 'booked' },
-  { id: 'v6', time: '4:30 pm', patient: 'Kemi Balogun', reason: 'Fever and headache for 2 days', level: 'urgent', status: 'booked' },
+  { id: 'v1', time: '9:00 am', patient: 'Sade Johnson', reason: 'Follow-up', status: 'completed', age: 34, sex: 'Female', phone: '0803 201 4455', doctor: 'Dr Amaka Eze' },
+  { id: 'v2', time: '10:30 am', patient: 'Emeka Obi', reason: 'Cough for 3 weeks', level: 'soon', status: 'completed', age: 47, sex: 'Male', phone: '0805 332 1188', doctor: 'Dr Tunde Bello' },
+  { id: 'v3', time: '11:30 am', patient: 'Hauwa Musa', reason: 'Child with a rash', level: 'soon', status: 'checked_in', age: 29, sex: 'Female', phone: '0809 445 6677', doctor: 'Dr Amaka Eze' },
+  { id: 'v4', time: '2:00 pm', patient: 'David Ade', reason: 'Annual check-up', status: 'booked', age: 41, sex: 'Male', phone: '0802 778 9900', doctor: 'Dr Funmi Adeoye' },
+  { id: 'v5', time: '3:15 pm', patient: 'Ife Coker', reason: 'Sore throat', level: 'self', status: 'booked', age: 24, sex: 'Female', phone: '0801 556 2233', doctor: 'Dr Amaka Eze' },
+  { id: 'v6', time: '4:30 pm', patient: 'Kemi Balogun', reason: 'Fever and headache for 2 days', level: 'urgent', status: 'booked', age: 31, sex: 'Female', phone: '0801 234 5678', doctor: 'Dr Amaka Eze', shared: true },
 ]
 
 export const CLINIC_STATS = { visits: 6, urgent: 1, noShows: 2 }

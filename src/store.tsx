@@ -41,6 +41,7 @@ interface StoreValue {
   intake: Intake
   booking: BookingDraft | null
   rowStatus: Record<string, ApptStatus>
+  visitNotes: Record<string, string>
   toasts: Toast[]
   updateIntake: (patch: Partial<Intake>) => void
   clearIntake: () => void
@@ -64,6 +65,7 @@ interface StoreValue {
   setTriage: (t: Triage | null) => void
   approveSummary: (s: TriageSummary) => void
   setRowStatus: (id: string, status: ApptStatus) => void
+  setVisitNote: (id: string, text: string) => void
   addReminder: (r: Reminder) => void
   toggleReminder: (id: string) => void
   deleteReminder: (id: string) => void
@@ -143,7 +145,7 @@ function seedCases(): CaseRecord[] {
       complaint: 'Fever and headache for 2 days',
       headline: 'This needs care today.',
       reason: 'Fever with a headache for 2 days needs a same day visit.',
-      answers: ['38 to 39 degrees', 'Chills', 'No', '6 of 10'],
+      answers: ['38 to 39 degrees', 'Chills', 'No', '7 of 10'],
     },
     {
       id: 'case-2',
@@ -205,6 +207,7 @@ interface Persisted {
   notifications: Notif[]
   approvedSummary: TriageSummary | null
   rowStatus: Record<string, ApptStatus>
+  visitNotes: Record<string, string>
 }
 
 function load(): Partial<Persisted> {
@@ -236,13 +239,14 @@ export function StoreProvider({ children, initialSession }: { children: ReactNod
   const [intake, setIntake] = useState<Intake>({ who: 'me', age: '', sex: '', text: '', zones: [], durationId: '' })
   const [booking, setBooking] = useState<BookingDraft | null>(null)
   const [rowStatus, setRowStatusState] = useState<Record<string, ApptStatus>>(initial.rowStatus ?? {})
+  const [visitNotes, setVisitNotes] = useState<Record<string, string>>(initial.visitNotes ?? {})
   const [toasts, setToasts] = useState<Toast[]>([])
 
   useEffect(() => {
     if (!booted) return
-    const payload: Persisted = { session, healthDetails, healthDetailsSeen, appointments, cases, reminders, notifications, approvedSummary, rowStatus }
+    const payload: Persisted = { session, healthDetails, healthDetailsSeen, appointments, cases, reminders, notifications, approvedSummary, rowStatus, visitNotes }
     localStorage.setItem(KEY, JSON.stringify(payload))
-  }, [booted, session, healthDetails, healthDetailsSeen, appointments, cases, reminders, notifications, approvedSummary, rowStatus])
+  }, [booted, session, healthDetails, healthDetailsSeen, appointments, cases, reminders, notifications, approvedSummary, rowStatus, visitNotes])
 
   const pushToast = useCallback((text: string) => {
     const id = toastSeq++
@@ -335,6 +339,7 @@ export function StoreProvider({ children, initialSession }: { children: ReactNod
       intake,
       booking,
       rowStatus,
+      visitNotes,
       toasts,
       updateIntake: (patch) => setIntake((i) => ({ ...i, ...patch })),
       clearIntake: () => setIntake({ who: 'me', age: '', sex: '', text: '', zones: [], durationId: '' }),
@@ -402,13 +407,14 @@ export function StoreProvider({ children, initialSession }: { children: ReactNod
       setTriage: (t) => setTriageState(t),
       approveSummary: (s) => setApprovedSummary(s),
       setRowStatus: (id, status) => setRowStatusState((r) => ({ ...r, [id]: status })),
+      setVisitNote: (id, text) => setVisitNotes((n) => ({ ...n, [id]: text })),
       addReminder: (r) => setReminders((list) => [r, ...list]),
       toggleReminder: (id) => setReminders((list) => list.map((r) => (r.id === id ? { ...r, on: !r.on } : r))),
       deleteReminder: (id) => setReminders((list) => list.filter((r) => r.id !== id)),
       markAllRead: () => setNotifications((list) => list.map((n) => ({ ...n, read: true }))),
       pushToast,
     }),
-    [booted, session, healthDetails, healthDetailsSeen, healthPromptPending, appointments, cases, reminders, notifications, triage, approvedSummary, intake, booking, rowStatus, toasts, pushToast],
+    [booted, session, healthDetails, healthDetailsSeen, healthPromptPending, appointments, cases, reminders, notifications, triage, approvedSummary, intake, booking, rowStatus, visitNotes, toasts, pushToast],
   )
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
