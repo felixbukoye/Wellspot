@@ -112,7 +112,7 @@ export function ClinicProfileScreen() {
         </div>
       </div>
 
-      <div className="fixed bottom-20 left-4 right-4 md:hidden z-30 bg-surface rounded-card shadow-e2 p-4 flex items-center gap-3">
+      <div className="fixed bottom-24 left-4 right-4 md:hidden z-30 bg-surface rounded-card shadow-e2 p-4 flex items-center gap-3">
         <div className="flex-1 min-w-0">
           <p className="label tnum">{fmtPrice(clinic.price)}</p>
           <p className="caption text-ink-500 tnum truncate">Next: {fmtDate(slot.date)}, {slot.time}</p>
