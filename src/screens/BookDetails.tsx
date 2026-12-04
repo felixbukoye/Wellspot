@@ -49,7 +49,7 @@ export function BookDetails() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 w-full max-w-full pb-28 md:pb-0">
       <EmergencyBanner />
       <div className="flex items-center justify-between gap-4">
         <h1 className="h1">Visit details</h1>
@@ -159,17 +159,23 @@ export function BookDetails() {
               <Button variant="primary" full className="mt-4" onClick={pay === 'now' ? continueToPayment : confirmNow}>
                 {pay === 'now' ? 'Continue to payment' : 'Confirm booking'}
               </Button>
+              <Button variant="secondary" full className="mt-2" onClick={() => navigate(`/app/care/${clinic.id}/book`)}>
+                Go back
+              </Button>
             </BookingSummary>
           </div>
         </div>
       </div>
 
       {/* Mobile bottom action bar */}
-      <div className="md:hidden fixed bottom-20 left-4 right-4 z-30 bg-surface rounded-card shadow-e2 p-4 flex items-center gap-3">
+      <div className="md:hidden fixed bottom-4 left-4 right-4 z-30 bg-surface rounded-card shadow-e2 p-4 flex items-center gap-3">
         <div className="flex-1 min-w-0">
           <p className="label tnum">₦{price.toLocaleString('en-NG')}</p>
           <p className="caption text-ink-500 truncate">{pay === 'now' ? 'Pay now' : 'Pay at clinic'}</p>
         </div>
+        <Button variant="secondary" className="flex-none" onClick={() => navigate(`/app/care/${clinic.id}/book`)}>
+          Back
+        </Button>
         <Button variant="primary" className="flex-none" onClick={pay === 'now' ? continueToPayment : confirmNow}>
           {pay === 'now' ? 'Continue' : 'Confirm booking'}
         </Button>

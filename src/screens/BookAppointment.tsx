@@ -154,6 +154,9 @@ export function BookAppointment() {
               <button type="button" className="btn btn-primary w-full mt-4" disabled={!time} onClick={goNext}>
                 Continue
               </button>
+              <button type="button" className="btn btn-secondary w-full mt-2" onClick={() => navigate(`/app/care/${clinic.id}`)}>
+                Go back
+              </button>
             </BookingSummary>
           </div>
         </div>
@@ -165,6 +168,9 @@ export function BookAppointment() {
           <p className="label tnum">{fmtPrice(price)}</p>
           <p className="caption text-ink-500 tnum truncate">{time ? `${fmtDate(date)}, ${time}` : 'Pick a time'}</p>
         </div>
+        <button type="button" className="btn btn-secondary flex-none" onClick={() => navigate(`/app/care/${clinic.id}`)}>
+          Back
+        </button>
         <button type="button" className="btn btn-primary flex-none" disabled={!time} onClick={goNext}>
           Continue
         </button>
