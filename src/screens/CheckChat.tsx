@@ -66,13 +66,37 @@ export function CheckChat() {
   const [typing, setTyping] = useState(false)
   const [input, setInput] = useState('')
   const [scenario, setScenario] = useState<ScenarioId | 'detail' | null>(null)
+  const [boot, setBoot] = useState<{ step: SolaStep } | null>(null)
   const idRef = useRef(1)
   const timers = useRef<number[]>([])
   const startedRef = useRef(false)
+  const lockRef = useRef(false)
+  const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     return () => timers.current.forEach((t) => window.clearTimeout(t))
   }, [])
+
+  /* Reveal the pending question after a thinking pause. StrictMode unmount and remount
+     re-runs this effect from the persisted boot state, so the question always arrives. */
+  useEffect(() => {
+    if (!boot) return
+    const t = window.setTimeout(() => {
+      pushMsg({ role: 'sola', text: boot.step.text, kind: 'question' })
+      setTyping(true)
+      setPhase('answering')
+      lockRef.current = false
+      setBoot(null)
+    }, THINK_MS)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boot])
+
+  /* Keep the newest message and the answer controls in view */
+  useEffect(() => {
+    const el = scrollRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [msgs.length, phase, typing])
 
   function later(fn: () => void, ms: number) {
     timers.current.push(window.setTimeout(fn, ms))
@@ -83,12 +107,10 @@ export function CheckChat() {
   }
 
   function askStep(step: SolaStep, num: number) {
+    void num
     setPhase('thinking')
-    later(() => {
-      pushMsg({ role: 'sola', text: step.text, kind: 'question' })
-      setTyping(true)
-      setPhase('answering')
-    }, THINK_MS)
+    lockRef.current = true
+    setBoot({ step })
   }
 
   function fitSteps(steps: SolaStep[], fromNum: number) {
@@ -126,6 +148,8 @@ export function CheckChat() {
   }, [])
 
   function answerChip(step: SolaStep, choices: string[]) {
+    if (lockRef.current) return
+    lockRef.current = true
     pushMsg({ role: 'user', text: choices.join(', '), kind: 'answer' })
     setMultiSel([])
     if (step.flag && choices.includes(step.flag)) {
@@ -139,7 +163,8 @@ export function CheckChat() {
 
   function answerText(step: SolaStep | null, raw: string) {
     const text = raw.trim()
-    if (!text) return
+    if (!text || lockRef.current) return
+    lockRef.current = true
     pushMsg({ role: 'user', text, kind: 'answer' })
     setInput('')
     if (isRedFlag(text)) {
@@ -248,7 +273,7 @@ export function CheckChat() {
       </div>
 
       <div className="flex flex-col h-[calc(100dvh-320px)] min-h-[440px] mt-4">
-        <div className="flex-1 overflow-y-auto flex flex-col gap-3 pr-1">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto flex flex-col gap-3 pr-1">
           {msgs.map((m) => {
             if (m.role === 'user') {
               return (
