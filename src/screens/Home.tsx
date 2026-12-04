@@ -157,6 +157,13 @@ function UpcomingCard({ appt, className }: { appt: Appointment; className?: stri
       onClick={() => navigate(`/app/appointments/${appt.id}`)}
       className={cn('w-full bg-surface rounded-card p-4 md:p-5 flex items-center gap-3 text-left shadow-e2', className)}
     >
+      <img
+        src={clinic?.photo ?? '/img/clinic-interior.jpg'}
+        alt=""
+        aria-hidden
+        className="w-12 h-12 rounded-tile object-cover flex-none bg-indigo-50"
+        loading="lazy"
+      />
       <span className="flex-1 min-w-0">
         <span className="label tnum block">{fmtDate(appt.date)}, {appt.time}</span>
         <span className="h3 block truncate mt-0.5">{clinic?.name}</span>

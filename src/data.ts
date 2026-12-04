@@ -7,6 +7,7 @@ export interface Doctor {
   name: string
   role: string
   specialist?: boolean
+  photo?: string
 }
 
 export interface Clinic {
@@ -22,6 +23,7 @@ export interface Clinic {
   hmo?: boolean
   availableToday?: boolean
   phone?: string
+  photo?: string
   hours: string
   about: string
   services: string[]
@@ -154,6 +156,7 @@ export const SPECIALTY_LABELS: Record<Specialty, string> = {
 export const CLINICS: Clinic[] = [
   {
     id: 'lekki-family',
+    photo: '/img/clinic-lekki.jpg',
     name: 'Lekki Family Clinic',
     area: 'Lekki Phase 1',
     address: '14 Admiralty Way, Lekki Phase 1',
@@ -174,14 +177,15 @@ export const CLINICS: Clinic[] = [
       { label: 'Vaccination', amount: 10000 },
     ],
     doctors: [
-      { name: 'Dr Amaka Eze', role: 'GP' },
-      { name: 'Dr Tunde Bello', role: 'GP and manager' },
-      { name: 'Dr Funmi Adeoye', role: 'Paediatrics', specialist: true },
+      { name: 'Dr Amaka Eze', role: 'GP', photo: '/img/doctor-amaka.jpg' },
+      { name: 'Dr Tunde Bello', role: 'GP and manager', photo: '/img/doctor-tunde.jpg' },
+      { name: 'Dr Funmi Adeoye', role: 'Paediatrics', specialist: true, photo: '/img/doctor-funmi.jpg' },
     ],
     mapPos: { x: 46, y: 38 },
   },
   {
     id: 'ikoyi-medical',
+    photo: '/img/clinic-ikoyi.jpg',
     name: 'Ikoyi Medical Practice',
     area: 'Ikoyi',
     address: '34B Kingsway Road, Ikoyi',
@@ -206,6 +210,7 @@ export const CLINICS: Clinic[] = [
   },
   {
     id: 'ajah-wellness',
+    photo: '/img/clinic-ajah.jpg',
     name: 'Ajah Wellness Hospital',
     area: 'Ajah',
     address: '9 Lekki Epe Expressway, Ajah',
@@ -229,6 +234,7 @@ export const CLINICS: Clinic[] = [
   },
   {
     id: 'yaba-care',
+    photo: '/img/clinic-yaba.jpg',
     name: 'Yaba Care Centre',
     area: 'Yaba',
     address: '2 Hughes Avenue, Yaba',
@@ -251,6 +257,7 @@ export const CLINICS: Clinic[] = [
   },
   {
     id: 'surulere-community',
+    photo: '/img/clinic-surulere.jpg',
     name: 'Surulere Community Clinic',
     area: 'Surulere',
     address: '17 Adeniran Ogunsanya Street, Surulere',

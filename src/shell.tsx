@@ -379,11 +379,16 @@ function MobileHeader({
         )}
       </div>
       {showTiles && (
-        <div className="grid grid-cols-4 gap-2 mt-5">
+        <div className="flex gap-2 mt-5 overflow-x-auto no-scrollbar">
+          <Link to="/app/profile" aria-label="Profile and settings" className="glass rounded-tile h-14 w-14 shrink-0 grid place-items-center">
+            <span className="w-9 h-9 rounded-full bg-surface grid place-items-center caption font-semibold text-indigo-700">
+              {initials(session.name)}
+            </span>
+          </Link>
           {HOME_TILES.map((t) => (
-            <Link key={t.to} to={t.to} className="glass rounded-tile py-3 px-1 flex flex-col items-center gap-1.5 text-center">
+            <Link key={t.to} to={t.to} className="glass rounded-tile py-3 px-3 flex flex-col items-center gap-1.5 text-center shrink-0">
               <t.icon size={20} strokeWidth={1.75} className="text-white" />
-              <span className="caption text-white leading-4">{t.label}</span>
+              <span className="caption text-white leading-4 whitespace-nowrap">{t.label}</span>
             </Link>
           ))}
         </div>
