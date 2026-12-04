@@ -402,9 +402,7 @@ export function PatientShell() {
   const navigate = useNavigate()
   const location = useLocation()
   const isHome = location.pathname === '/app'
-  const [avatarOpen, setAvatarOpen] = useState(false)
   const [bellOpen, setBellOpen] = useState(false)
-  const [profileOpen, setProfileOpen] = useState(false)
   const [healthOpen, setHealthOpen] = useState(false)
   const unread = notifications.filter((n) => !n.read).length
 
@@ -421,7 +419,7 @@ export function PatientShell() {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <TopBar onBell={() => setBellOpen(true)} onAvatar={() => setAvatarOpen(true)} unread={unread} />
+      <TopBar onBell={() => setBellOpen(true)} onAvatar={() => navigate('/app/profile')} unread={unread} />
       {isHome && (
         <div className="hidden md:block grad">
           <div className="mx-auto w-full max-w-[1120px] px-8 pt-6 pb-16">
@@ -437,7 +435,7 @@ export function PatientShell() {
           </div>
         </div>
       )}
-      <MobileHeader onBell={() => setBellOpen(true)} onAvatar={() => setAvatarOpen(true)} unread={unread} showTiles={isHome} />
+      <MobileHeader onBell={() => setBellOpen(true)} onAvatar={() => navigate('/app/profile')} unread={unread} showTiles={isHome} />
       <main
         className={cn(
           'relative z-10 rounded-t-[32px] px-4 md:px-8 pt-5 md:pt-8 pb-32 md:pb-16 min-h-[60dvh]',
@@ -449,14 +447,6 @@ export function PatientShell() {
         </div>
       </main>
       <FloatingNav items={MOBILE_PATIENT_ITEMS} />
-      <AvatarMenu
-        open={avatarOpen}
-        onClose={() => setAvatarOpen(false)}
-        onProfile={() => {
-          setAvatarOpen(false)
-          navigate('/app/profile')
-        }}
-      />
       <Sheet open={bellOpen} onClose={() => setBellOpen(false)} title="Notifications">
         <NotificationsBody />
       </Sheet>

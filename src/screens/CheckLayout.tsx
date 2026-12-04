@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { Disclaimer } from '../ui'
 
-/* Shared centred sheet with a gradient band behind the top, used by S5, S6 and S7 */
+
+/* Shared centred sheet used by S5, S6 and S7. The shell provides the gradient header on mobile and the canvas on desktop. */
 export function CheckLayout({
   back,
   topRight,
@@ -15,11 +16,9 @@ export function CheckLayout({
   children: ReactNode
   footerDisclaimer?: boolean
 }) {
-  const navigate = useNavigate()
   return (
     <div className="flex flex-col items-center">
-      <div className="grad rounded-card h-[110px] w-full max-w-[640px]" aria-hidden />
-      <div className="bg-surface rounded-modal w-full max-w-[640px] -mt-[76px] relative z-10 p-6 md:p-8">
+      <div className="bg-surface md:rounded-modal w-full max-w-[640px] p-6 md:p-8">
         {(back || topRight) && (
           <div className="flex items-center justify-between min-h-11">
             {back ? (
