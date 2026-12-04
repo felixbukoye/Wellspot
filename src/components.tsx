@@ -109,10 +109,10 @@ export function DateStrip({ value, onChange, counts }: { value: string; onChange
           >
             {counts ? (
               <>
-                <span className={cn('caption tnum', sel ? 'text-white' : 'text-ink-600')}>
+                <span className={cn('label tnum', sel ? 'text-white' : 'text-ink-900')}>
                   {fmtDayNum(iso)} {fmtMonth(iso)}
                 </span>
-                <span className={cn('label tnum', sel ? 'text-white' : 'text-ink-900')}>{counts[i]} appts</span>
+                <span className={cn('caption tnum font-normal', sel ? 'text-white' : 'text-ink-500')}>{counts[i]} appts</span>
               </>
             ) : (
               <>
