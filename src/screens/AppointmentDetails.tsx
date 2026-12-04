@@ -99,7 +99,7 @@ export function AppointmentDetails() {
       <section className="flex flex-col gap-3">
         <div className="grid sm:grid-cols-2 gap-3">
           {!cancelled && (
-            <button type="button" className="btn btn-secondary" onClick={() => navigate(`/app/care/${appt.clinicId}/book?reschedule=${appt.id}`)}>
+            <button type="button" className="btn btn-primary" onClick={() => navigate(`/app/care/${appt.clinicId}/book?reschedule=${appt.id}`)}>
               Reschedule
             </button>
           )}
