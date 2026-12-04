@@ -46,6 +46,7 @@ const specs: Spec[] = [
   { path: '/clinic/visit/v2', asClinic: true, mustInclude: ['Emeka Obi', 'The patient did not share a summary.'] },
   { path: '/clinic/schedule', asClinic: true, mustInclude: ['Schedule', 'Block time', 'Schedule settings'] },
   { path: '/clinic/profile', asClinic: true, mustInclude: ['Clinic profile', 'Details', 'Services', 'Doctors', 'Visible to patients', 'Add service', 'Publish'] },
+  { path: '/app/does-not-exist', mustInclude: ['Page not found', 'Back to home'] },
 ]
 
 let failed = false

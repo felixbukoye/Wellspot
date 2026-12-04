@@ -11,6 +11,7 @@ import { CheckChat } from './screens/CheckChat'
 import { TriageResult } from './screens/TriageResult'
 import { EmergencyScreen } from './screens/EmergencyScreen'
 import { HowSolaWorks } from './screens/HowSolaWorks'
+import { NotFound } from './screens/NotFound'
 import { FindCare } from './screens/FindCare'
 import { ClinicProfileScreen } from './screens/ClinicProfileScreen'
 import { BookAppointment } from './screens/BookAppointment'
@@ -61,6 +62,7 @@ export default function App({ initialSession }: { initialSession?: Session }) {
           <Route path="/clinic/schedule" element={<ClinicSchedule />} />
           <Route path="/clinic/profile" element={<ClinicProfileForm />} />
         </Route>
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </StoreProvider>
   )
