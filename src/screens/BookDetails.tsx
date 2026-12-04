@@ -61,7 +61,7 @@ export function BookDetails() {
       <BookingStepper step={2} />
 
       <div className="grid md:grid-cols-12 gap-5 md:gap-6 items-start">
-        <div className="md:col-span-8 flex flex-col gap-5">
+        <div className="md:col-span-8 min-w-0 flex flex-col gap-5">
           <section className="card p-5 md:p-6">
             <h2 className="h3">Reason for visit</h2>
             <textarea className="input mt-4" style={{ height: 120 }} aria-label="Reason for visit" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What brings you in" />
@@ -118,10 +118,12 @@ export function BookDetails() {
             {docs.length > 0 && (
               <div className="flex flex-col gap-2 mt-4">
                 {docs.map((d) => (
-                  <div key={d} className="flex items-center gap-3 bg-surface-soft rounded-tile p-3">
+                  <div key={d} className="flex items-center gap-2 sm:gap-3 bg-surface-soft rounded-tile p-3 min-w-0 max-w-full">
                     <FileText size={18} strokeWidth={1.75} className="text-indigo-600 flex-none" aria-hidden />
-                    <span className="body flex-1 min-w-0 truncate">{d}</span>
-                    <button type="button" className="icon-btn" aria-label={`Remove ${d}`} onClick={() => setDocs((list) => list.filter((x) => x !== d))}>
+                    <span className="body flex-1 min-w-0 truncate" title={d}>
+                      {d}
+                    </span>
+                    <button type="button" className="icon-btn flex-none shrink-0" aria-label={`Remove ${d}`} onClick={() => setDocs((list) => list.filter((x) => x !== d))}>
                       <Trash2 size={16} strokeWidth={1.75} />
                     </button>
                   </div>
@@ -153,7 +155,7 @@ export function BookDetails() {
           </section>
         </div>
 
-        <div className="md:col-span-4 hidden md:block">
+        <div className="md:col-span-4 min-w-0 hidden md:block">
           <div className="md:sticky md:top-24">
             <BookingSummary clinicId={clinic.id} doctor={booking.doctor} date={booking.date} time={booking.time} price={price} reason={reason.trim() || undefined}>
               <Button variant="primary" full className="mt-4" onClick={pay === 'now' ? continueToPayment : confirmNow}>
