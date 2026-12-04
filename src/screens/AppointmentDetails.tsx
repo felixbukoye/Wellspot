@@ -36,7 +36,7 @@ export function AppointmentDetails() {
           <Link to="/app/appointments" className="icon-btn flex-none" aria-label="Back to appointments">
             <ArrowLeft size={20} strokeWidth={1.75} />
           </Link>
-          <h1 className="h1 truncate">Appointment details</h1>
+          <h1 className="h2 truncate">Appointment details</h1>
         </div>
         <StatusBadge status={appt.status} label={appt.status === 'booked' || appt.status === 'checked_in' ? 'Upcoming' : undefined} />
       </div>
