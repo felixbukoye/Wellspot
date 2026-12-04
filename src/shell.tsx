@@ -350,7 +350,7 @@ function MobileHeader({
   const { session } = useApp()
   if (!session) return null
   return (
-    <div className="grad md:hidden px-4 pt-4 pb-14">
+    <div className="grad md:hidden px-4 pt-4 pb-20">
       <div className="flex items-center gap-3">
         <AvatarButton name={session.name} onClick={onAvatar} light />
         <div className="flex-1 min-w-0">
