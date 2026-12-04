@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { AlertCircle, Clock, Stethoscope } from 'lucide-react'
+import { AlertCircle, ArrowLeft, Clock, Stethoscope } from 'lucide-react'
 import { useApp } from '../store'
 import { clinicById } from '../data'
 import { EmergencyBanner } from '../ui'
@@ -67,11 +67,11 @@ export function BookAppointment() {
   return (
     <div className="flex flex-col gap-5">
       <EmergencyBanner />
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="h1">Book appointment</h1>
-        <Link to={`/app/care/${clinic.id}`} className="caption text-indigo-700 hidden md:block">
-          Back to clinic
+      <div className="flex items-center gap-2">
+        <Link to={`/app/care/${clinic.id}`} className="icon-btn -ml-2" aria-label="Back to clinic">
+          <ArrowLeft size={20} strokeWidth={1.75} />
         </Link>
+        <h1 className="h1">Book appointment</h1>
       </div>
 
       <BookingStepper step={1} />

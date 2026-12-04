@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ChevronRight, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Sparkles, Trash2 } from 'lucide-react'
 import { useApp } from '../store'
 import { triageFromCase } from '../sola'
 import { Disclaimer, EmptyState, Modal, UrgencyBadge } from '../ui'
@@ -33,7 +33,12 @@ export function History() {
 
   return (
     <div className="mx-auto w-full max-w-[880px] flex flex-col gap-5">
-      <h1 className="h1">History</h1>
+      <div className="flex items-center gap-2">
+        <Link to="/app" className="icon-btn -ml-2" aria-label="Back to home">
+          <ArrowLeft size={20} strokeWidth={1.75} />
+        </Link>
+        <h1 className="h1">History</h1>
+      </div>
 
       {sorted.length ? (
         <div className="card overflow-hidden">
