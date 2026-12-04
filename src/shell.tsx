@@ -231,7 +231,7 @@ function NotificationsBody() {
   const allRead = notifications.every((n) => n.read)
   return (
     <div>
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1 pb-4">
         {notifications.map((n) => {
           const Icon = icons[n.kind]
           return (
@@ -250,10 +250,12 @@ function NotificationsBody() {
           )
         })}
       </div>
-      <button type="button" className="btn btn-secondary w-full mt-5" onClick={markAllRead} disabled={allRead}>
-        <CheckCheck size={18} strokeWidth={1.75} />
-        Mark all as read
-      </button>
+      <div className="sticky bottom-0 -mx-5 px-5 pt-3 pb-5 bg-surface/95 backdrop-blur">
+        <button type="button" className="btn btn-primary w-full" onClick={markAllRead} disabled={allRead}>
+          <CheckCheck size={18} strokeWidth={1.75} />
+          Mark all as read
+        </button>
+      </div>
     </div>
   )
 }
