@@ -23,7 +23,7 @@ export function ClinicCard({ clinic, recommended }: { clinic: Clinic; recommende
   const slot = useMemo(() => nextFreeSlot(clinic.id), [clinic.id])
   const go = useAuthGo()
   return (
-    <div className="card p-4 md:p-5 relative flex flex-col gap-3">
+    <div className="card p-4 md:p-5 relative flex flex-col gap-3 w-full min-w-0 max-w-full overflow-hidden">
       <div
         role="link"
         tabIndex={0}
@@ -34,7 +34,7 @@ export function ClinicCard({ clinic, recommended }: { clinic: Clinic; recommende
             go(`/app/care/${clinic.id}`)
           }
         }}
-        className="flex gap-4 cursor-pointer"
+        className="flex gap-4 cursor-pointer min-w-0"
       >
         <img
           src={clinic.photo ?? '/img/clinic-interior.jpg'}

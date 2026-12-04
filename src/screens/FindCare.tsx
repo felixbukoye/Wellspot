@@ -172,10 +172,12 @@ export function FindCare() {
       </div>
 
       {loading ? (
-        <div className="grid md:grid-cols-2 gap-3 md:gap-4 mx-2 md:mx-0">
-          <ClinicCardSkeleton />
-          <ClinicCardSkeleton />
-          <ClinicCardSkeleton />
+        <div className="mx-3 md:mx-0 min-w-0 max-w-full">
+          <div className="grid md:grid-cols-2 gap-3 md:gap-4">
+            <ClinicCardSkeleton />
+            <ClinicCardSkeleton />
+            <ClinicCardSkeleton />
+          </div>
         </div>
       ) : forceEmpty || list.length === 0 ? (
         <div className="card">
@@ -196,12 +198,15 @@ export function FindCare() {
         </div>
       ) : (
         <div className="grid md:grid-cols-12 gap-5 md:gap-6 items-start">
-          <div className={cn('md:col-span-5 flex flex-col gap-3 md:gap-4 mx-2 md:mx-0', !showList && 'hidden md:flex')}>
-            {list.map((c) => (
-              <ClinicCard key={c.id} clinic={c} recommended={fromResult && recommendedIds.includes(c.id)} />
-            ))}
+          {/* Dedicated container for the clinic list: uniform page side margins, cards fill it, nothing inside can widen the page */}
+          <div className={cn('md:col-span-5 mx-3 md:mx-0 min-w-0 max-w-full', !showList && 'hidden md:block')}>
+            <div className="flex flex-col gap-3 md:gap-4 min-w-0 max-w-full">
+              {list.map((c) => (
+                <ClinicCard key={c.id} clinic={c} recommended={fromResult && recommendedIds.includes(c.id)} />
+              ))}
+            </div>
           </div>
-          <div className={cn('md:col-span-7', !showMap && 'hidden md:block')}>
+          <div className={cn('md:col-span-7 min-w-0 max-w-full', !showMap && 'hidden md:block')}>
             <StaticMap
               clinics={list}
               recommendedId={fromResult ? recommendedIds[0] : undefined}
