@@ -8,18 +8,21 @@ import { fmtDate, isoDate, slotToMin } from '../lib'
 export function MyAppointments() {
   const { appointments, updateAppointment, pushToast } = useApp()
   const navigate = useNavigate()
-  const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming')
+  const [tab, setTab] = useState<'upcoming' | 'completed' | 'cancelled'>('upcoming')
   const [cancelTarget, setCancelTarget] = useState<Appointment | null>(null)
 
   const todayIso = isoDate(new Date())
-  const { upcoming, past } = useMemo(() => {
+  const { upcoming, completed, cancelled } = useMemo(() => {
     const isUpcoming = (a: Appointment) => (a.status === 'booked' || a.status === 'checked_in') && a.date >= todayIso
+    const isCancelled = (a: Appointment) => a.status === 'cancelled'
+    const isCompleted = (a: Appointment) => !isUpcoming(a) && !isCancelled(a)
     const upcoming = appointments.filter(isUpcoming).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : slotToMin(a.time) - slotToMin(b.time)))
-    const past = appointments.filter((a) => !isUpcoming(a)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : slotToMin(b.time) - slotToMin(a.time)))
-    return { upcoming, past }
+    const completed = appointments.filter(isCompleted).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : slotToMin(b.time) - slotToMin(a.time)))
+    const cancelled = appointments.filter(isCancelled).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : slotToMin(b.time) - slotToMin(a.time)))
+    return { upcoming, completed, cancelled }
   }, [appointments, todayIso])
 
-  const list = tab === 'upcoming' ? upcoming : past
+  const list = tab === 'upcoming' ? upcoming : tab === 'completed' ? completed : cancelled
 
   function confirmCancel() {
     if (!cancelTarget) return
@@ -36,7 +39,8 @@ export function MyAppointments() {
         {(
           [
             { id: 'upcoming', label: 'Upcoming' },
-            { id: 'past', label: 'Past' },
+            { id: 'completed', label: 'Completed' },
+            { id: 'cancelled', label: 'Cancelled' },
           ] as const
         ).map((t) => (
           <button
@@ -71,7 +75,11 @@ export function MyAppointments() {
         </div>
       ) : list.length === 0 ? (
         <div className="card">
-          <EmptyState object="heart" title="No past visits" body="Finished visits will show up here." />
+          <EmptyState
+            object="heart"
+            title={tab === 'completed' ? 'No completed visits' : 'No cancelled visits'}
+            body={tab === 'completed' ? 'Finished visits will show up here.' : 'Visits you cancel will show up here.'}
+          />
         </div>
       ) : (
         <div className="flex flex-col gap-3">
@@ -100,7 +108,7 @@ export function MyAppointments() {
                     </div>
                   </div>
                 </div>
-                {!cancelled && (
+                {!cancelled && a.status !== 'completed' && (
                   <div className="relative z-10 flex flex-wrap gap-2 mt-4">
                     <button
                       type="button"
@@ -111,6 +119,13 @@ export function MyAppointments() {
                     </button>
                     <button type="button" className="btn btn-ghost" onClick={() => setCancelTarget(a)}>
                       Cancel
+                    </button>
+                  </div>
+                )}
+                {(cancelled || a.status === 'completed') && (
+                  <div className="relative z-10 mt-4">
+                    <button type="button" className="btn btn-primary" onClick={() => navigate(`/app/care/${a.clinicId}/book`)}>
+                      Rebook
                     </button>
                   </div>
                 )}
