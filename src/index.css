@@ -286,14 +286,17 @@
   width: 100%;
   border-radius: var(--radius-input);
   background: var(--color-surface-soft);
-  border: 1.5px solid transparent;
+  border: 1.5px solid var(--color-line);
   padding: 0 16px;
   font-size: 15px;
   outline: none;
   transition: border-color 0.18s ease-out, background-color 0.18s ease-out;
 }
-.input:focus {
+.input:hover {
   border-color: var(--color-indigo-200);
+}
+.input:focus {
+  border-color: var(--color-indigo-600);
   background: #fff;
 }
 .input-error {
