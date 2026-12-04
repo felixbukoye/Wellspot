@@ -172,7 +172,7 @@ export function FindCare() {
       </div>
 
       {loading ? (
-        <div className="grid md:grid-cols-2 gap-3 md:gap-4 mr-2 md:mr-0">
+        <div className="grid md:grid-cols-2 gap-3 md:gap-4 mx-2 md:mx-0">
           <ClinicCardSkeleton />
           <ClinicCardSkeleton />
           <ClinicCardSkeleton />
@@ -196,7 +196,7 @@ export function FindCare() {
         </div>
       ) : (
         <div className="grid md:grid-cols-12 gap-5 md:gap-6 items-start">
-          <div className={cn('md:col-span-5 flex flex-col gap-3 md:gap-4 mr-2 md:mr-0', !showList && 'hidden md:flex')}>
+          <div className={cn('md:col-span-5 flex flex-col gap-3 md:gap-4 mx-2 md:mx-0', !showList && 'hidden md:flex')}>
             {list.map((c) => (
               <ClinicCard key={c.id} clinic={c} recommended={fromResult && recommendedIds.includes(c.id)} />
             ))}
