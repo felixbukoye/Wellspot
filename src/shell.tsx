@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   AlarmClock,
@@ -394,6 +394,7 @@ function MobileHeader({
 
 export function PatientShell() {
   const { session, booted, notifications, healthPromptPending, clearHealthPrompt } = useApp()
+  const navigate = useNavigate()
   const location = useLocation()
   const isHome = location.pathname === '/app'
   const [avatarOpen, setAvatarOpen] = useState(false)
@@ -443,11 +444,17 @@ export function PatientShell() {
         </div>
       </main>
       <FloatingNav items={MOBILE_PATIENT_ITEMS} />
-      <AvatarMenu open={avatarOpen} onClose={() => setAvatarOpen(false)} onProfile={() => setProfileOpen(true)} />
+      <AvatarMenu
+        open={avatarOpen}
+        onClose={() => setAvatarOpen(false)}
+        onProfile={() => {
+          setAvatarOpen(false)
+          navigate('/app/profile')
+        }}
+      />
       <Sheet open={bellOpen} onClose={() => setBellOpen(false)} title="Notifications">
         <NotificationsBody />
       </Sheet>
-      <ProfileSheet open={profileOpen} onClose={() => setProfileOpen(false)} />
       <HealthDetailsSheet open={healthOpen} onClose={() => setHealthOpen(false)} />
       <Toasts />
     </div>

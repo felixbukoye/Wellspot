@@ -18,6 +18,7 @@ import { BookDetails } from './screens/BookDetails'
 import { BookPayment } from './screens/BookPayment'
 import { BookedSuccess } from './screens/BookedSuccess'
 import { MyAppointments } from './screens/MyAppointments'
+import { ProfileSettings } from './screens/ProfileSettings'
 import { AppointmentDetails } from './screens/AppointmentDetails'
 import { History } from './screens/History'
 import { Reminders } from './screens/Reminders'
@@ -50,6 +51,8 @@ export default function App({ initialSession }: { initialSession?: Session }) {
           <Route path="/app/appointments/:apptId" element={<AppointmentDetails />} />
           <Route path="/app/history" element={<History />} />
           <Route path="/app/reminders" element={<Reminders />} />
+          <Route path="/app/profile" element={<ProfileSettings />} />
+          <Route path="/app/profile/:section" element={<ProfileSettings />} />
           <Route path="/app/how-sola-works" element={<HowSolaWorks />} />
         </Route>
         <Route element={<ClinicShell />}>

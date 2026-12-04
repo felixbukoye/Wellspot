@@ -54,7 +54,7 @@ function TypeText({ text, onDone }: { text: string; onDone: () => void }) {
 
 export function CheckChat() {
   const navigate = useNavigate()
-  const { intake, setTriage, addCase } = useApp()
+  const { intake, setTriage, addCase, prefs } = useApp()
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [phase, setPhase] = useState<Phase>('thinking')
   const [queue, setQueue] = useState<SolaStep[]>([])
@@ -199,15 +199,17 @@ export function CheckChat() {
       }
       const result = SCENARIOS[scenario].result(intake, chips)
       setTriage(result)
-      addCase({
-        id: uid(),
-        createdAt: Date.now(),
-        level: result.level,
-        complaint: result.complaint || intake.text,
-        headline: result.headline,
-        reason: result.reason,
-        answers: result.answers,
-      })
+      if (prefs.saveHistory) {
+        addCase({
+          id: uid(),
+          createdAt: Date.now(),
+          level: result.level,
+          complaint: result.complaint || intake.text,
+          headline: result.headline,
+          reason: result.reason,
+          answers: result.answers,
+        })
+      }
       navigate('/app/check/result')
     }, THINK_MS)
   }
@@ -215,15 +217,17 @@ export function CheckChat() {
   function showUnsure() {
     const result = buildUnsure(intake)
     setTriage(result)
-    addCase({
-      id: uid(),
-      createdAt: Date.now(),
-      level: result.level,
-      complaint: intake.text,
-      headline: result.headline,
-      reason: result.reason,
-      answers: result.answers,
-    })
+    if (prefs.saveHistory) {
+      addCase({
+        id: uid(),
+        createdAt: Date.now(),
+        level: result.level,
+        complaint: intake.text,
+        headline: result.headline,
+        reason: result.reason,
+        answers: result.answers,
+      })
+    }
     setPhase('unsure')
   }
 

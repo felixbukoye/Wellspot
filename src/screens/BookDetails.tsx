@@ -9,12 +9,12 @@ import { BookingStepper, BookingSummary } from '../booking'
 export function BookDetails() {
   const { clinicId } = useParams()
   const navigate = useNavigate()
-  const { booking, triage, pushToast, finalizeBooking } = useApp()
+  const { booking, triage, pushToast, finalizeBooking, prefs } = useApp()
   const clinic = clinicById(clinicId ?? '')
 
   const [reason, setReason] = useState(triage?.complaint ?? '')
   const [notes, setNotes] = useState('')
-  const [share, setShare] = useState(Boolean(triage && triage.level !== 'unsure'))
+  const [share, setShare] = useState(Boolean(prefs.shareSummaries && triage && triage.level !== 'unsure'))
   const [previewOpen, setPreviewOpen] = useState(false)
   const [summaryText, setSummaryText] = useState(triage?.complaint ?? '')
   const [docs, setDocs] = useState<string[]>([])

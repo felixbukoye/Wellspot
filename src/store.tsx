@@ -26,6 +26,16 @@ export interface BookingMeta {
   reason?: string
 }
 
+export interface Prefs {
+  shareSummaries: boolean
+  saveHistory: boolean
+  apptReminders: boolean
+  recheckReminders: boolean
+  channels: string[]
+}
+
+const DEFAULT_PREFS: Prefs = { shareSummaries: true, saveHistory: true, apptReminders: true, recheckReminders: true, channels: ['SMS'] }
+
 interface StoreValue {
   booted: boolean
   session: Session | null
@@ -42,6 +52,7 @@ interface StoreValue {
   booking: BookingDraft | null
   rowStatus: Record<string, ApptStatus>
   visitNotes: Record<string, string>
+  prefs: Prefs
   toasts: Toast[]
   updateIntake: (patch: Partial<Intake>) => void
   clearIntake: () => void
@@ -66,6 +77,8 @@ interface StoreValue {
   approveSummary: (s: TriageSummary) => void
   setRowStatus: (id: string, status: ApptStatus) => void
   setVisitNote: (id: string, text: string) => void
+  setPrefs: (patch: Partial<Prefs>) => void
+  deleteAllData: () => void
   addReminder: (r: Reminder) => void
   toggleReminder: (id: string) => void
   deleteReminder: (id: string) => void
@@ -208,6 +221,7 @@ interface Persisted {
   approvedSummary: TriageSummary | null
   rowStatus: Record<string, ApptStatus>
   visitNotes: Record<string, string>
+  prefs: Prefs
 }
 
 function load(): Partial<Persisted> {
@@ -240,13 +254,14 @@ export function StoreProvider({ children, initialSession }: { children: ReactNod
   const [booking, setBooking] = useState<BookingDraft | null>(null)
   const [rowStatus, setRowStatusState] = useState<Record<string, ApptStatus>>(initial.rowStatus ?? {})
   const [visitNotes, setVisitNotes] = useState<Record<string, string>>(initial.visitNotes ?? {})
+  const [prefs, setPrefsState] = useState<Prefs>(initial.prefs ?? DEFAULT_PREFS)
   const [toasts, setToasts] = useState<Toast[]>([])
 
   useEffect(() => {
     if (!booted) return
-    const payload: Persisted = { session, healthDetails, healthDetailsSeen, appointments, cases, reminders, notifications, approvedSummary, rowStatus, visitNotes }
+    const payload: Persisted = { session, healthDetails, healthDetailsSeen, appointments, cases, reminders, notifications, approvedSummary, rowStatus, visitNotes, prefs }
     localStorage.setItem(KEY, JSON.stringify(payload))
-  }, [booted, session, healthDetails, healthDetailsSeen, appointments, cases, reminders, notifications, approvedSummary, rowStatus, visitNotes])
+  }, [booted, session, healthDetails, healthDetailsSeen, appointments, cases, reminders, notifications, approvedSummary, rowStatus, visitNotes, prefs])
 
   const pushToast = useCallback((text: string) => {
     const id = toastSeq++
@@ -340,6 +355,7 @@ export function StoreProvider({ children, initialSession }: { children: ReactNod
       booking,
       rowStatus,
       visitNotes,
+      prefs,
       toasts,
       updateIntake: (patch) => setIntake((i) => ({ ...i, ...patch })),
       clearIntake: () => setIntake({ who: 'me', age: '', sex: '', text: '', zones: [], durationId: '' }),
@@ -408,13 +424,24 @@ export function StoreProvider({ children, initialSession }: { children: ReactNod
       approveSummary: (s) => setApprovedSummary(s),
       setRowStatus: (id, status) => setRowStatusState((r) => ({ ...r, [id]: status })),
       setVisitNote: (id, text) => setVisitNotes((n) => ({ ...n, [id]: text })),
+      setPrefs: (patch) => setPrefsState((p) => ({ ...p, ...patch })),
+      deleteAllData: () => {
+        setAppointments([])
+        setCases([])
+        setReminders([])
+        setNotifications([])
+        setHealthDetails(null)
+        setHealthDetailsSeen(true)
+        setApprovedSummary(null)
+        setTriageState(null)
+      },
       addReminder: (r) => setReminders((list) => [r, ...list]),
       toggleReminder: (id) => setReminders((list) => list.map((r) => (r.id === id ? { ...r, on: !r.on } : r))),
       deleteReminder: (id) => setReminders((list) => list.filter((r) => r.id !== id)),
       markAllRead: () => setNotifications((list) => list.map((n) => ({ ...n, read: true }))),
       pushToast,
     }),
-    [booted, session, healthDetails, healthDetailsSeen, healthPromptPending, appointments, cases, reminders, notifications, triage, approvedSummary, intake, booking, rowStatus, visitNotes, toasts, pushToast],
+    [booted, session, healthDetails, healthDetailsSeen, healthPromptPending, appointments, cases, reminders, notifications, triage, approvedSummary, intake, booking, rowStatus, visitNotes, prefs, toasts, pushToast],
   )
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
