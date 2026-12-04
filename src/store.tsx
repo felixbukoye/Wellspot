@@ -88,9 +88,9 @@ interface StoreValue {
 
 const StoreContext = createContext<StoreValue | null>(null)
 
-const KEY = 'wellspot_state_v4'
+const KEY = 'wellspot_state_v5'
 
-const KEMI: Session = { name: 'Kemi Balogun', email: 'kemi.balogun@example.com', phone: '0801 234 5678', side: 'patient' }
+const KEMI: Session = { name: 'Felix Bukoye', email: 'felix.bukoye@example.com', phone: '0801 234 5678', side: 'patient' }
 const KEMI_HEALTH: HealthDetails = { age: '31', sex: 'Female', location: 'Lekki, Lagos', conditions: [], allergies: [], medicines: [] }
 const CLINIC_USER: Session = { name: 'Dr Tunde Bello', email: 'tunde.bello@lekki-family.ng', phone: '0802 345 6789', side: 'clinic' }
 

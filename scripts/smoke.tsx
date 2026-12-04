@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import App from '../src/App'
 import type { Session } from '../src/data'
 
-const KEMI: Session = { name: 'Kemi Balogun', email: 'kemi.balogun@example.com', phone: '0801 234 5678', side: 'patient' }
+const KEMI: Session = { name: 'Felix Bukoye', email: 'felix.bukoye@example.com', phone: '0801 234 5678', side: 'patient' }
 const CLINIC: Session = { name: 'Dr Tunde Bello', email: 'tunde.bello@lekki-family.ng', phone: '0802 345 6789', side: 'clinic' }
 
 interface Spec {
@@ -31,7 +31,7 @@ const specs: Spec[] = [
   { path: '/app/profile/health', signedIn: true, mustInclude: ['Conditions', 'Allergies', 'Medicines', 'Location'] },
   { path: '/app/profile/privacy', signedIn: true, mustInclude: ['Share summaries with clinics by default', 'You can still review each one', 'Save my symptom history', 'Turn off to stop saving new checks', 'Symptom history', 'How Sola works and safety', 'Delete my data'] },
   { path: '/app/profile/notifications', signedIn: true, mustInclude: ['Appointment reminders', 'Re-check reminders', 'SMS', 'Email', 'WhatsApp'] },
-  { path: '/app', signedIn: true, mustInclude: ['Kemi', 'Lekki Family Clinic', 'Dr Amaka Eze', '4:30 pm', 'Recent checks', 'Fever and headache for 2 days', 'Urgent'] },
+  { path: '/app', signedIn: true, mustInclude: ['Felix', 'Lekki Family Clinic', 'Dr Amaka Eze', '4:30 pm', 'Recent checks', 'Fever and headache for 2 days', 'Urgent'] },
   { path: '/app?state=new', signedIn: true, mustInclude: ['No checks yet'], mustNotInclude: ['Dr Amaka Eze', 'See all'] },
   { path: '/app/history', signedIn: true, mustInclude: ['History', 'Sore throat and runny nose for 3 days', 'Urgent', 'Chest pain and shortness of breath', 'Emergency guidance viewed', 'Self-care plan', 'Booked', 'Delete check'] },
   { path: '/app/appointments', signedIn: true, mustInclude: ['Appointments', 'Upcoming', 'Past', 'Lekki Family Clinic', 'Dr Amaka Eze', '4:30 pm', 'Reschedule', 'Cancel'] },
